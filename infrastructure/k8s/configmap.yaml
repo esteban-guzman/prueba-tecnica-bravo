@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: loan-config
+  namespace: loan-system
+data:
+  NODE_ENV: "production"
+  DB_HOST: "postgres-service"
+  DB_PORT: "5432"
+  DB_NAME: "loan_db"
+  REDIS_HOST: "redis-service"
+  REDIS_PORT: "6379"
+  FRONTEND_URL: "https://loan.example.com"
+  JWT_EXPIRES_IN: "1d"
