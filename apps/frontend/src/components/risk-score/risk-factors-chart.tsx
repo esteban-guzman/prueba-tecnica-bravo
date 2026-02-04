@@ -14,23 +14,19 @@ const FACTOR_LABELS: Record<keyof RiskFactors, string> = {
   documentVerification: 'Document Verification',
 };
 
-export function RiskFactorsChart({ factors }: RiskFactorsChartProps) {
+export const RiskFactorsChart = ({ factors }: RiskFactorsChartProps) => {
   const factorEntries = Object.entries(factors) as [keyof RiskFactors, number][];
 
   return (
     <div className="space-y-4">
       {factorEntries.map(([key, value]) => (
-        <FactorBar
-          key={key}
-          label={FACTOR_LABELS[key]}
-          value={value}
-        />
+        <FactorBar key={key} label={FACTOR_LABELS[key]} value={value} />
       ))}
     </div>
   );
-}
+};
 
-function FactorBar({ label, value }: { label: string; value: number }) {
+const FactorBar = ({ label, value }: { label: string; value: number }) => {
   const getColor = () => {
     if (value >= 70) return 'bg-green-500';
     if (value >= 40) return 'bg-yellow-500';
@@ -51,4 +47,4 @@ function FactorBar({ label, value }: { label: string; value: number }) {
       </div>
     </div>
   );
-}
+};
