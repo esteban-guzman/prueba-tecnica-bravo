@@ -20,7 +20,6 @@ export class FindAllCreditsUseCase {
   ) {}
 
   async execute(filters: FilterCreditsDto): Promise<PaginatedCreditsResponseDto> {
-    // Normalizar filtros vacíos a undefined
     const normalizedFilters: FilterCreditsDto = {
       ...filters,
       country: filters.country && filters.country.trim() ? filters.country.trim() : undefined,

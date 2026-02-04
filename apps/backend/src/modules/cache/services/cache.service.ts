@@ -26,7 +26,7 @@ export class CacheService {
     }
   }
 
-  async set(key: string, value: any, ttlSeconds?: number): Promise<void> {
+  async set(key: string, value: unknown, ttlSeconds?: number): Promise<void> {
     try {
       const serialized = JSON.stringify(value);
       const ttl = ttlSeconds || this.DEFAULT_TTL;
@@ -83,7 +83,9 @@ export class CacheService {
         if (values[index]) {
           try {
             result.set(key, JSON.parse(values[index]) as T);
-          } catch {}
+          } catch (error) {
+            this.logger.error(`Cache MGET error for key ${key}:`, error);
+          }
         }
       });
 
@@ -94,7 +96,7 @@ export class CacheService {
     }
   }
 
-  async mset(entries: Array<{ key: string; value: any; ttl?: number }>): Promise<void> {
+  async mset(entries: Array<{ key: string; value: unknown; ttl?: number }>): Promise<void> {
     try {
       const pipeline = this.client.pipeline();
 
@@ -133,24 +135,6 @@ export class CacheService {
     } catch (error) {
       this.logger.error(`Cache EXISTS error for key ${key}:`, error);
       return false;
-    }
-  }
-
-  async ttl(key: string): Promise<number> {
-    try {
-      return await this.client.ttl(key);
-    } catch (error) {
-      this.logger.error(`Cache TTL error for key ${key}:`, error);
-      return -1;
-    }
-  }
-
-  async flush(): Promise<void> {
-    try {
-      await this.client.flushdb();
-      this.logger.warn('Cache FLUSHED');
-    } catch (error) {
-      this.logger.error('Cache FLUSH error:', error);
     }
   }
 }

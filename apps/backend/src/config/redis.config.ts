@@ -17,8 +17,6 @@ export const redisConfig = (): RedisModuleOptions => ({
 
     maxRetriesPerRequest: 3,
     enableReadyCheck: true,
-
-    keyPrefix: 'loan:',
   },
 });
 
