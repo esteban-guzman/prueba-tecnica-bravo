@@ -1,96 +1,111 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { useMutation } from '@tanstack/react-query';
-import { LogIn, Loader2 } from 'lucide-react';
-import { authApi } from '@/lib/api';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { Loader2 } from 'lucide-react';
+import { Input } from '@/components/shadcn/input';
+import { Button } from '@/components/shadcn/button';
+import { Card } from '@/components/shadcn/card';
+import Image from 'next/image';
+import { useLogin } from '@/services/auth/hooks/use-login';
 
 export default function LoginPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
 
-  const mutation = useMutation({
-    mutationFn: () => authApi.login(email, password),
-    onSuccess: (data) => {
-      localStorage.setItem('token', data.accessToken);
-      router.push('/applications');
-    },
-  });
+  const mutation = useLogin();
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    mutation.mutate();
+    await mutation.mutateAsync({ email, password });
+
+    const redirect = searchParams.get('redirect') || '/dashboard';
+    router.replace(redirect);
   };
 
   return (
     <div className="min-h-[60vh] flex items-center justify-center">
       <div className="w-full max-w-md">
-        <div className="card p-8">
+        <Card className="p-8">
           <div className="text-center mb-8">
-            <div className="w-12 h-12 bg-primary-600 rounded-lg flex items-center justify-center mx-auto mb-4">
-              <LogIn className="h-6 w-6 text-white" />
+            <div className=" bg-[#201D49] rounded-lg flex items-center justify-center mx-auto mb-4 py-2">
+              <Image
+                src="https://bravocredito.com/wp-content/uploads/2020/04/Logotype3.1.png"
+                alt="Logo"
+                width={258}
+                height={72}
+                className="object-contain"
+              />
             </div>
-            <h1 className="text-2xl font-bold">Welcome Back</h1>
-            <p className="text-gray-600">Sign in to your account</p>
+            <h1 className="text-2xl font-bold">Bienvenido</h1>
+            <p className="text-gray-600">Inicia sesión en tu cuenta</p>
           </div>
 
           {mutation.isError && (
-            <div className="mb-4 p-4 bg-red-50 text-red-600 rounded-lg text-sm">
-              Invalid email or password. Please try again.
+            <div className="mb-4">
+              <div className="bg-red-50 text-red-600 rounded-lg p-3 text-sm">
+                Email o contraseña inválidos. Por favor intenta de nuevo.
+              </div>
             </div>
           )}
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="label">Email</label>
-              <input
+              <label className="label" htmlFor="email">
+                Email
+              </label>
+              <Input
+                id="email"
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="input"
                 placeholder="admin@example.com"
                 required
               />
             </div>
 
             <div>
-              <label className="label">Password</label>
-              <input
+              <label className="label" htmlFor="password">
+                Contraseña
+              </label>
+              <Input
+                id="password"
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="input"
                 placeholder="••••••••"
                 required
               />
             </div>
 
-            <button
+            <Button
               type="submit"
+              variant="primary"
+              className="w-full"
               disabled={mutation.isPending}
-              className="btn-primary w-full"
             >
               {mutation.isPending ? (
                 <>
                   <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                  Signing in...
+                  Iniciando sesión...
                 </>
               ) : (
-                'Sign In'
+                'Iniciar Sesión'
               )}
-            </button>
+            </Button>
           </form>
 
           <div className="mt-6 p-4 bg-gray-50 rounded-lg text-sm">
-            <p className="font-medium mb-2">Demo Credentials:</p>
+            <p className="font-medium mb-2">Credenciales de Demo:</p>
             <p className="text-gray-600">
-              Email: admin@example.com<br />
-              Password: admin123
+              Email: admin@example.com
+              <br />
+              Contraseña: admin123
             </p>
           </div>
-        </div>
+        </Card>
       </div>
     </div>
   );
