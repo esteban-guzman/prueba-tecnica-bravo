@@ -1,8 +1,4 @@
-export enum RiskLevelValue {
-  LOW = 'LOW',
-  MEDIUM = 'MEDIUM',
-  HIGH = 'HIGH',
-}
+import { RiskLevelValue } from '../enum/risk-level';
 
 export class RiskLevel {
   private constructor(private readonly value: RiskLevelValue) {}
@@ -30,16 +26,12 @@ export class RiskLevel {
   }
 
   static fromString(value: string): RiskLevel {
-    switch (value.toUpperCase()) {
-      case 'LOW':
-        return RiskLevel.low();
-      case 'MEDIUM':
-        return RiskLevel.medium();
-      case 'HIGH':
-        return RiskLevel.high();
-      default:
-        throw new Error(`Invalid risk level: ${value}`);
+    const riskLevelValue = RiskLevelValue[value as keyof typeof RiskLevelValue];
+
+    if (!riskLevelValue) {
+      throw new Error(`Invalid risk level: ${value}`);
     }
+    return new RiskLevel(riskLevelValue);
   }
 
   getValue(): RiskLevelValue {

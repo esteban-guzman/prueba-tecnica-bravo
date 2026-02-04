@@ -3,7 +3,7 @@ export class RiskEvaluatedEvent {
   readonly occurredAt: Date;
 
   constructor(
-    public readonly applicationId: string,
+    public readonly creditId: string,
     public readonly score: number,
     public readonly level: string,
     public readonly factors: Record<string, number>,

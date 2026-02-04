@@ -5,19 +5,15 @@ export class RiskScore {
   private constructor(private readonly value: number) {}
 
   static create(rawScore: number): RiskScore {
-    const normalized = RiskScore.MIN_SCORE + (rawScore * 5.5);
-    const clamped = Math.max(
-      RiskScore.MIN_SCORE,
-      Math.min(RiskScore.MAX_SCORE, Math.round(normalized)),
-    );
+    const normalized = RiskScore.MIN_SCORE + rawScore * 5.5;
+    const clamped = Math.max(RiskScore.MIN_SCORE, Math.min(RiskScore.MAX_SCORE, Math.round(normalized)));
+
     return new RiskScore(clamped);
   }
 
   static fromValue(value: number): RiskScore {
     if (value < RiskScore.MIN_SCORE || value > RiskScore.MAX_SCORE) {
-      throw new Error(
-        `Risk score must be between ${RiskScore.MIN_SCORE} and ${RiskScore.MAX_SCORE}`,
-      );
+      throw new Error(`Risk score must be between ${RiskScore.MIN_SCORE} and ${RiskScore.MAX_SCORE}`);
     }
     return new RiskScore(value);
   }
@@ -44,9 +40,7 @@ export class RiskScore {
 
   getPercentile(): number {
     const range = RiskScore.MAX_SCORE - RiskScore.MIN_SCORE;
-    return Math.round(
-      ((this.value - RiskScore.MIN_SCORE) / range) * 100,
-    );
+    return Math.round(((this.value - RiskScore.MIN_SCORE) / range) * 100);
   }
 
   toString(): string {
