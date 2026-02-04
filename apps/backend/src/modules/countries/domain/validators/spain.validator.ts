@@ -23,7 +23,7 @@ export class SpainValidator implements ICountryValidator {
     if (/^\d{8}[A-Z]$/.test(normalized)) {
       const number = parseInt(normalized.slice(0, 8), 10);
       const expectedLetter = this.DNI_LETTERS[number % 23];
-      
+
       if (normalized[8] === expectedLetter) {
         return {
           isValid: true,
@@ -38,10 +38,7 @@ export class SpainValidator implements ICountryValidator {
 
     if (/^[XYZ]\d{7}[A-Z]$/.test(normalized)) {
       const niePrefix: Record<string, string> = { X: '0', Y: '1', Z: '2' };
-      const nieNumber = parseInt(
-        niePrefix[normalized[0]] + normalized.slice(1, 8),
-        10,
-      );
+      const nieNumber = parseInt(niePrefix[normalized[0]] + normalized.slice(1, 8), 10);
       const expectedLetter = this.DNI_LETTERS[nieNumber % 23];
 
       if (normalized[8] === expectedLetter) {
@@ -70,7 +67,7 @@ export class SpainValidator implements ICountryValidator {
 
   validatePhone(phone: string): PhoneValidationResult {
     let normalized = phone.replace(/[\s-]/g, '');
-    
+
     if (normalized.startsWith('+34')) {
       normalized = normalized.slice(3);
     } else if (normalized.startsWith('0034')) {

@@ -23,7 +23,7 @@ export interface ICountryValidator {
   readonly countryCode: string;
   readonly countryName: string;
   readonly currency: string;
-  
+
   validateDocument(documentNumber: string): DocumentValidationResult;
   validatePhone(phone: string): PhoneValidationResult;
   validateAmount(amount: number): AmountValidationResult;

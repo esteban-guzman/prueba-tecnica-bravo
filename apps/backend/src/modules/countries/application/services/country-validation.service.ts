@@ -1,81 +1,39 @@
 import { Injectable } from '@nestjs/common';
-import { ValidatorFactory } from '../factories/validator.factory';
 import {
   DocumentValidationResult,
   PhoneValidationResult,
   AmountValidationResult,
-} from '../../domain/validators/country-validator.interface';
-
-export interface FullValidationResult {
-  country: {
-    code: string;
-    name: string;
-    currency: string;
-  };
-  document: DocumentValidationResult;
-  phone: PhoneValidationResult;
-  amount: AmountValidationResult;
-  isValid: boolean;
-  errors: string[];
-}
+} from '@modules/countries/domain/validators/country-validator.interface';
+import { ValidateDocumentUseCase } from '../use-cases/validate-document.usecase';
+import { ValidatePhoneUseCase } from '../use-cases/validate-phone.usecase';
+import { ValidateAmountUseCase } from '../use-cases/validate-amount.usecase';
+import { GetDocumentTypesUseCase } from '../use-cases/get-document-types.usecase';
+import { GetSupportedCountriesUseCase } from '../use-cases/get-supported-countries.usecase';
 
 @Injectable()
 export class CountryValidationService {
-  constructor(private readonly validatorFactory: ValidatorFactory) {}
+  constructor(
+    private readonly validateDocumentUseCase: ValidateDocumentUseCase,
+    private readonly validatePhoneUseCase: ValidatePhoneUseCase,
+    private readonly validateAmountUseCase: ValidateAmountUseCase,
+    private readonly getDocumentTypesUseCase: GetDocumentTypesUseCase,
+    private readonly getSupportedCountriesUseCase: GetSupportedCountriesUseCase,
+  ) {}
 
-  validateDocument(
-    countryCode: string,
-    documentNumber: string,
-  ): DocumentValidationResult {
-    const validator = this.validatorFactory.getValidator(countryCode);
-    return validator.validateDocument(documentNumber);
+  validateDocument(countryCode: string, documentNumber: string): DocumentValidationResult {
+    return this.validateDocumentUseCase.execute(countryCode, documentNumber);
   }
 
   validatePhone(countryCode: string, phone: string): PhoneValidationResult {
-    const validator = this.validatorFactory.getValidator(countryCode);
-    return validator.validatePhone(phone);
+    return this.validatePhoneUseCase.execute(countryCode, phone);
   }
 
   validateAmount(countryCode: string, amount: number): AmountValidationResult {
-    const validator = this.validatorFactory.getValidator(countryCode);
-    return validator.validateAmount(amount);
-  }
-
-  validateAll(params: {
-    countryCode: string;
-    documentNumber: string;
-    phone: string;
-    amount: number;
-  }): FullValidationResult {
-    const validator = this.validatorFactory.getValidator(params.countryCode);
-
-    const document = validator.validateDocument(params.documentNumber);
-    const phone = validator.validatePhone(params.phone);
-    const amount = validator.validateAmount(params.amount);
-
-    const allErrors = [
-      ...document.errors.map((e) => `Document: ${e}`),
-      ...phone.errors.map((e) => `Phone: ${e}`),
-      ...amount.errors.map((e) => `Amount: ${e}`),
-    ];
-
-    return {
-      country: {
-        code: validator.countryCode,
-        name: validator.countryName,
-        currency: validator.currency,
-      },
-      document,
-      phone,
-      amount,
-      isValid: document.isValid && phone.isValid && amount.isValid,
-      errors: allErrors,
-    };
+    return this.validateAmountUseCase.execute(countryCode, amount);
   }
 
   getSupportedDocumentTypes(countryCode: string): string[] {
-    const validator = this.validatorFactory.getValidator(countryCode);
-    return validator.getSupportedDocumentTypes();
+    return this.getDocumentTypesUseCase.execute(countryCode);
   }
 
   getSupportedCountries(): Array<{
@@ -84,14 +42,6 @@ export class CountryValidationService {
     currency: string;
     documentTypes: string[];
   }> {
-    return this.validatorFactory.getSupportedCountries().map((code) => {
-      const validator = this.validatorFactory.getValidator(code);
-      return {
-        code: validator.countryCode,
-        name: validator.countryName,
-        currency: validator.currency,
-        documentTypes: validator.getSupportedDocumentTypes(),
-      };
-    });
+    return this.getSupportedCountriesUseCase.execute();
   }
 }

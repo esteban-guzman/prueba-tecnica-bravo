@@ -23,7 +23,6 @@ export class MexicoValidator implements ICountryValidator {
 
     if (curpRegex.test(normalized)) {
       const dateStr = normalized.slice(4, 10);
-      const year = parseInt(dateStr.slice(0, 2), 10);
       const month = parseInt(dateStr.slice(2, 4), 10);
       const day = parseInt(dateStr.slice(4, 6), 10);
 
