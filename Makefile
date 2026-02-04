@@ -85,6 +85,8 @@ migrate-gen:
 migrate-revert:
 	cd apps/backend && npm run migration:revert
 
+seed-run:
+	cd apps/backend && npm run seed:run
 # =============================================================================
 # Docker
 # =============================================================================
