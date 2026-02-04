@@ -14,30 +14,33 @@ export class DebtCalculator {
     const { thresholds } = config;
 
     const monthlyPayment = requestedAmount / 12;
-    
+
     const totalMonthlyDebt = monthlyPayment + existingDebt;
-    
+
     const debtToIncome = totalMonthlyDebt / monthlyIncome;
 
     if (debtToIncome <= thresholds.optimalDebtToIncome) {
       const ratio = debtToIncome / thresholds.optimalDebtToIncome;
-      return 100 - (ratio * 15);
+      return 100 - ratio * 15;
     }
-    
+
     if (debtToIncome <= thresholds.maxDebtToIncome) {
       const range = thresholds.maxDebtToIncome - thresholds.optimalDebtToIncome;
       const position = debtToIncome - thresholds.optimalDebtToIncome;
       const ratio = position / range;
-      return 85 - (ratio * 35);
+      return 85 - ratio * 35;
     }
-    
+
     const overLimit = debtToIncome - thresholds.maxDebtToIncome;
-    const score = Math.max(0, 50 - (overLimit * 100));
-    
+    const score = Math.max(0, 50 - overLimit * 100);
+
     return Math.round(score);
   }
 
-  getBreakdown(input: DebtCalculatorInput, config: RiskConfig): {
+  getBreakdown(
+    input: DebtCalculatorInput,
+    config: RiskConfig,
+  ): {
     monthlyPayment: number;
     totalMonthlyDebt: number;
     debtToIncomeRatio: number;

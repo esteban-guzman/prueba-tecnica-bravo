@@ -22,40 +22,39 @@ export class EmploymentCalculator {
       thresholds.optimalEmploymentMonths,
     );
 
-    let combinedScore = (typeScore * 0.6) + (tenureScore * 0.4);
+    let combinedScore = typeScore * 0.6 + tenureScore * 0.4;
 
     if (hasVariableIncome) {
-      combinedScore *= 0.9; // 10% penalty
+      combinedScore *= 0.9;
     }
 
     return Math.round(Math.max(0, Math.min(100, combinedScore)));
   }
 
-  private calculateTenureScore(
-    months: number,
-    minMonths: number,
-    optimalMonths: number,
-  ): number {
+  private calculateTenureScore(months: number, minMonths: number, optimalMonths: number): number {
     if (months < minMonths) {
-      return (months / minMonths) * 40; // 0-40
+      return (months / minMonths) * 40;
     }
 
     if (months < optimalMonths) {
       const range = optimalMonths - minMonths;
       const position = months - minMonths;
-      return 40 + (position / range) * 40; // 40-80
+      return 40 + (position / range) * 40;
     }
 
     if (months >= optimalMonths * 2) {
-      return 100; // Long tenure bonus
+      return 100;
     }
 
     const range = optimalMonths;
     const position = months - optimalMonths;
-    return 80 + (position / range) * 20; // 80-100
+    return 80 + (position / range) * 20;
   }
 
-  getRiskCategory(input: EmploymentInput, config: RiskConfig): {
+  getRiskCategory(
+    input: EmploymentInput,
+    config: RiskConfig,
+  ): {
     score: number;
     category: 'stable' | 'moderate' | 'unstable';
     description: string;
@@ -79,25 +78,21 @@ export class EmploymentCalculator {
     return { score, category, description };
   }
 
-  calculateIncomeStability(
-    declaredIncome: number,
-    verifiedIncome?: number,
-    historicalVariance?: number,
-  ): number {
+  calculateIncomeStability(declaredIncome: number, verifiedIncome?: number, historicalVariance?: number): number {
     let score = 100;
 
     if (verifiedIncome !== undefined) {
       const variance = Math.abs(declaredIncome - verifiedIncome) / declaredIncome;
       if (variance > 0.2) {
-        score -= 30; // Significant discrepancy
+        score -= 30;
       } else if (variance > 0.1) {
-        score -= 15; // Minor discrepancy
+        score -= 15;
       }
     }
 
     if (historicalVariance !== undefined) {
       if (historicalVariance > 0.3) {
-        score -= 20; // High variance in income
+        score -= 20;
       } else if (historicalVariance > 0.15) {
         score -= 10;
       }

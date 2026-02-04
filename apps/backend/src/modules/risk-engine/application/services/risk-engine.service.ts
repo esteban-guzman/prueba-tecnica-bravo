@@ -2,7 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { ApplicationTypeOrmEntity } from '../../../applications/infrastructure/persistence/typeorm/entities/application.typeorm-entity';
+import { CreditTypeOrmEntity } from '@modules/credits/infrastructure/persistence/typeorm/entities/credit.typeorm-entity';
 import { DebtCalculator } from '../calculators/debt-calculator';
 import { CreditHistoryCalculator } from '../calculators/credit-history-calculator';
 import { EmploymentCalculator } from '../calculators/employment-calculator';
@@ -10,13 +10,14 @@ import { RiskEvaluatedEvent } from '../../domain/events/risk-evaluated.event';
 import { RiskScore } from '../../domain/value-objects/risk-score.vo';
 import { RiskLevel } from '../../domain/value-objects/risk-level.vo';
 import { RiskConfig } from '../config/risk-config.interface';
-import { SPAIN_RISK_CONFIG } from '../config/spain.risk-config';
-import { MEXICO_RISK_CONFIG } from '../config/mexico.risk-config';
-import { RiskCacheStrategy } from '../../../cache/strategies/risk-cache.strategy';
-import { ApplicationsService } from '../../../applications/application/services/applications.service';
+import { RiskCacheStrategy, RiskResultCache } from '@modules/cache/strategies/risk-cache.strategy';
+import { BankIntegrationService } from './bank-integration.service';
+import { ConfigProvider } from '../provider/config.provider';
+import { AmountCalculator } from '../calculators/amount-calculator';
+import { DocumentVerificationService } from './document-verification.service';
 
 export interface RiskEvaluationResult {
-  applicationId: string;
+  creditId: string;
   score: number;
   level: string;
   factors: {
@@ -35,47 +36,49 @@ export class RiskEngineService {
   private readonly logger = new Logger(RiskEngineService.name);
 
   constructor(
-    @InjectRepository(ApplicationTypeOrmEntity)
-    private readonly applicationRepo: Repository<ApplicationTypeOrmEntity>,
+    @InjectRepository(CreditTypeOrmEntity)
+    private readonly applicationRepo: Repository<CreditTypeOrmEntity>,
     private readonly debtCalculator: DebtCalculator,
     private readonly creditCalculator: CreditHistoryCalculator,
     private readonly employmentCalculator: EmploymentCalculator,
+    private readonly configProvider: ConfigProvider,
+    private readonly amountCalculator: AmountCalculator,
+    private readonly documentVerification: DocumentVerificationService,
+    private readonly bankIntegration: BankIntegrationService,
     private readonly riskCache: RiskCacheStrategy,
     private readonly eventEmitter: EventEmitter2,
   ) {}
 
-  async evaluateApplication(applicationId: string): Promise<RiskEvaluationResult> {
-    this.logger.log(`Starting risk evaluation for application: ${applicationId}`);
+  async evaluateApplication(creditId: string): Promise<RiskEvaluationResult> {
+    this.logger.log(`Starting risk evaluation for application: ${creditId}`);
 
-    const cached = await this.riskCache.getResult(applicationId);
+    const cached = await this.riskCache.getResult(creditId);
     if (cached) {
-      this.logger.debug(`Using cached risk result for ${applicationId}`);
+      this.logger.debug(`Using cached risk result for ${creditId}`);
       return {
         ...cached,
-        recommendation: (cached as any).recommendation ?? '',
-        evaluatedAt: new Date((cached as any).evaluatedAt),
+        recommendation: (cached as RiskResultCache).recommendation ?? '',
+        evaluatedAt: new Date((cached as RiskResultCache).evaluatedAt),
       } as RiskEvaluationResult;
     }
 
     const application = await this.applicationRepo.findOne({
-      where: { id: applicationId },
+      where: { id: creditId },
     });
 
     if (!application) {
-      throw new Error(`Application ${applicationId} not found`);
+      throw new Error(`Application ${creditId} not found`);
     }
 
-    const config = this.getConfigForCountry(application.country);
+    const config = this.configProvider.getConfigForCountry(application.country);
 
-    const [debtScore, creditScore, employmentScore] = await Promise.all([
+    const [debtScore, creditScore, employmentScore, amountScore, docScore] = await Promise.all([
       this.calculateDebtScore(application, config),
       this.calculateCreditScore(application, config),
       this.calculateEmploymentScore(application, config),
+      Promise.resolve(this.amountCalculator.calculateFromApplication(application, config)),
+      this.documentVerification.calculateDocumentScore(application),
     ]);
-
-    const amountScore = this.calculateAmountScore(application, config);
-
-    const docScore = await this.calculateDocumentScore(application);
 
     const factors = {
       debtToIncome: debtScore,
@@ -100,7 +103,7 @@ export class RiskEngineService {
     );
 
     const result: RiskEvaluationResult = {
-      applicationId,
+      creditId,
       score: riskScore.getValue(),
       level: riskLevel.getValue(),
       factors,
@@ -108,39 +111,31 @@ export class RiskEngineService {
       evaluatedAt: new Date(),
     };
 
-    await this.applicationRepo.update(applicationId, {
+    await this.applicationRepo.update(creditId, {
       riskScore: result.score,
       riskLevel: result.level,
       riskFactors: factors,
       status: riskLevel.isHigh() ? 'ADDITIONAL_REVIEW' : 'RISK_EVALUATION',
     });
 
-    await this.riskCache.cacheResult(applicationId, {
+    await this.riskCache.cacheResult(creditId, {
       ...result,
       evaluatedAt: result.evaluatedAt.toISOString(),
     });
 
     this.eventEmitter.emit(
       'RiskEvaluated',
-      new RiskEvaluatedEvent(
-        applicationId,
-        result.score,
-        result.level,
-        factors,
-        result.recommendation,
-      ),
+      new RiskEvaluatedEvent(creditId, result.score, result.level, factors, result.recommendation),
     );
 
-    this.logger.log(
-      `Risk evaluation completed for ${applicationId}: Score ${result.score}, Level ${result.level}`,
-    );
+    this.logger.log(`Risk evaluation completed for ${creditId}: Score ${result.score}, Level ${result.level}`);
 
     return result;
   }
 
-  async reevaluateApplication(applicationId: string): Promise<RiskEvaluationResult> {
-    await this.riskCache.invalidateResult(applicationId);
-    return this.evaluateApplication(applicationId);
+  async reevaluateApplication(creditId: string): Promise<RiskEvaluationResult> {
+    await this.riskCache.invalidateResult(creditId);
+    return this.evaluateApplication(creditId);
   }
 
   async simulateRisk(params: {
@@ -149,8 +144,8 @@ export class RiskEngineService {
     monthlyIncome: number;
     employmentType: string;
     employmentMonths: number;
-  }): Promise<Omit<RiskEvaluationResult, 'applicationId'>> {
-    const config = this.getConfigForCountry(params.country);
+  }): Promise<Omit<RiskEvaluationResult, 'creditId'>> {
+    const config = this.configProvider.getConfigForCountry(params.country);
 
     const debtScore = this.debtCalculator.calculate(
       {
@@ -170,11 +165,7 @@ export class RiskEngineService {
     );
 
     const creditScore = 70;
-    const amountScore = this.calculateAmountScoreFromParams(
-      params.requestedAmount,
-      params.monthlyIncome,
-      config,
-    );
+    const amountScore = this.amountCalculator.calculateFromParams(params.requestedAmount, params.monthlyIncome, config);
     const docScore = 80;
 
     const factors = {
@@ -208,46 +199,33 @@ export class RiskEngineService {
     };
   }
 
+  private async calculateDebtScore(application: CreditTypeOrmEntity, config: RiskConfig): Promise<number> {
+    const bankData = await this.bankIntegration.fetchCustomerData(application.country, application.documentNumber);
+    const recent = (bankData.recentTransactions || []) as { type?: string; amount?: number }[];
+    const existingDebt = recent
+      .filter((t) => t.type === 'debit')
+      .reduce((acc: number, t) => acc + Math.abs(t.amount ?? 0), 0);
 
-  private getConfigForCountry(country: string): RiskConfig {
-    const configs: Record<string, RiskConfig> = {
-      ES: SPAIN_RISK_CONFIG,
-      MX: MEXICO_RISK_CONFIG,
-      PT: SPAIN_RISK_CONFIG, // Portugal uses Spain config
-    };
-
-    return configs[country] || SPAIN_RISK_CONFIG;
-  }
-
-  private async calculateDebtScore(
-    application: ApplicationTypeOrmEntity,
-    config: RiskConfig,
-  ): Promise<number> {
     return this.debtCalculator.calculate(
       {
         requestedAmount: parseFloat(application.requestedAmount),
         monthlyIncome: parseFloat(application.monthlyIncome),
-        existingDebt: 0, // Would come from bank data
+        existingDebt,
       },
       config,
     );
   }
 
-  private async calculateCreditScore(
-    application: ApplicationTypeOrmEntity,
-    config: RiskConfig,
-  ): Promise<number> {
-    const creditData = await this.creditCalculator.simulateCreditBureauLookup(
-      application.documentNumber,
-      application.country,
+  private async calculateCreditScore(application: CreditTypeOrmEntity, config: RiskConfig): Promise<number> {
+    const creditData = await this.creditCalculator.simulateCreditBureauLookup(application.documentNumber);
+    return this.creditCalculator.calculateFromParams(
+      creditData.creditScore ?? 0,
+      parseFloat(application.monthlyIncome),
+      config,
     );
-    return this.creditCalculator.calculate(creditData, config);
   }
 
-  private calculateEmploymentScore(
-    application: ApplicationTypeOrmEntity,
-    config: RiskConfig,
-  ): number {
+  private calculateEmploymentScore(application: CreditTypeOrmEntity, config: RiskConfig): number {
     return this.employmentCalculator.calculate(
       {
         employmentType: application.employmentType,
@@ -256,42 +234,5 @@ export class RiskEngineService {
       },
       config,
     );
-  }
-
-  private calculateAmountScore(
-    application: ApplicationTypeOrmEntity,
-    config: RiskConfig,
-  ): number {
-    return this.calculateAmountScoreFromParams(
-      parseFloat(application.requestedAmount),
-      parseFloat(application.monthlyIncome),
-      config,
-    );
-  }
-
-  private calculateAmountScoreFromParams(
-    requestedAmount: number,
-    monthlyIncome: number,
-    config: RiskConfig,
-  ): number {
-    const multiplier = requestedAmount / monthlyIncome;
-    const maxMultiplier = config.thresholds.maxAmountMultiplier;
-
-    if (multiplier <= maxMultiplier * 0.5) {
-      return 100; // Conservative amount
-    }
-    if (multiplier <= maxMultiplier * 0.75) {
-      return 80;
-    }
-    if (multiplier <= maxMultiplier) {
-      return 60;
-    }
-    return Math.max(0, 40 - ((multiplier - maxMultiplier) * 10));
-  }
-
-  private async calculateDocumentScore(
-    application: ApplicationTypeOrmEntity,
-  ): Promise<number> {
-    return 85;
   }
 }
