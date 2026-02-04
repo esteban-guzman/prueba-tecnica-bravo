@@ -1,34 +1,29 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
-import { ApplicationCreatedEvent } from '../../../applications/domain/events/application-created.event';
-import { RiskEngineService } from '../../application/services/risk-engine.service';
+import { ApplicationCreatedEvent } from '@modules/credits/domain/events/application-created.event';
+import { JobProducer } from '@modules/jobs/producers/job.producer';
+import { StartRiskEvaluationUseCase } from '@modules/credits/application/use-cases/start-risk-evaluation.usecase';
 
 @Injectable()
 export class RiskEngineApplicationCreatedListener {
   private readonly logger = new Logger(RiskEngineApplicationCreatedListener.name);
 
-  constructor(private readonly riskEngine: RiskEngineService) {}
+  constructor(
+    private readonly jobProducer: JobProducer,
+    private readonly startRiskEvaluationUseCase: StartRiskEvaluationUseCase,
+  ) {}
 
-  @OnEvent('ApplicationCreated')
+  @OnEvent('CreditCreated')
   async handleApplicationCreated(event: ApplicationCreatedEvent): Promise<void> {
-    this.logger.log(
-      `Received ApplicationCreated event for: ${event.applicationId}`,
-    );
+    this.logger.log(`Received CreditCreated event for: ${event.creditId}`);
 
     try {
-      await new Promise((resolve) => setTimeout(resolve, 100));
+      await this.startRiskEvaluationUseCase.execute(event.creditId);
+      await this.jobProducer.addRiskEvaluation(event.creditId);
 
-      const result = await this.riskEngine.evaluateApplication(event.applicationId);
-
-      this.logger.log(
-        `Risk evaluation completed for ${event.applicationId}: ` +
-        `Score=${result.score}, Level=${result.level}`,
-      );
+      this.logger.log(`Risk evaluation job enqueued for application: ${event.creditId}`);
     } catch (error) {
-      this.logger.error(
-        `Error evaluating risk for application ${event.applicationId}:`,
-        error,
-      );
+      this.logger.error(`Error enqueueing risk evaluation for application ${event.creditId}:`, error);
     }
   }
 }

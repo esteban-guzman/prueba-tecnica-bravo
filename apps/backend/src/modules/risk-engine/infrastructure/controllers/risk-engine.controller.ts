@@ -1,29 +1,9 @@
-import {
-  Controller,
-  Get,
-  Post,
-  Param,
-  Body,
-  ParseUUIDPipe,
-  UseGuards,
-} from '@nestjs/common';
-import {
-  ApiTags,
-  ApiOperation,
-  ApiResponse,
-  ApiBearerAuth,
-  ApiParam,
-} from '@nestjs/swagger';
-import { RiskEngineService, RiskEvaluationResult } from '../../application/services/risk-engine.service';
-import { JwtAuthGuard } from '../../../auth/infrastructure/guards/jwt-auth.guard';
-
-class SimulateRiskDto {
-  country: string;
-  requestedAmount: number;
-  monthlyIncome: number;
-  employmentType: string;
-  employmentMonths: number;
-}
+import { Controller, Get, Post, Param, Body, UseGuards } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth, ApiParam } from '@nestjs/swagger';
+import { RiskEngineService, RiskEvaluationResult } from '@modules/risk-engine/application/services/risk-engine.service';
+import { JwtAuthGuard } from '@modules/auth/infrastructure/guards/jwt-auth.guard';
+import { SimulateRiskDto } from '@modules/risk-engine/application/dtos/simulate-risk.dto';
+import { RiskEngineParamsDto } from '@modules/risk-engine/application/dtos/params.dto';
 
 @ApiTags('risk-engine')
 @Controller('risk-engine')
@@ -32,30 +12,26 @@ class SimulateRiskDto {
 export class RiskEngineController {
   constructor(private readonly riskEngineService: RiskEngineService) {}
 
-  @Get('evaluate/:applicationId')
+  @Get('evaluate/:creditId')
   @ApiOperation({ summary: 'Evaluate risk for an application' })
-  @ApiParam({ name: 'applicationId', description: 'Application UUID' })
+  @ApiParam({ name: 'creditId', description: 'Credit UUID' })
   @ApiResponse({
     status: 200,
     description: 'Risk evaluation result',
   })
-  async evaluate(
-    @Param('applicationId', ParseUUIDPipe) applicationId: string,
-  ): Promise<RiskEvaluationResult> {
-    return this.riskEngineService.evaluateApplication(applicationId);
+  async evaluate(@Param() params: RiskEngineParamsDto): Promise<RiskEvaluationResult> {
+    return this.riskEngineService.evaluateApplication(params.creditId);
   }
 
-  @Post('reevaluate/:applicationId')
+  @Post('reevaluate/:creditId')
   @ApiOperation({ summary: 'Force re-evaluation of risk' })
-  @ApiParam({ name: 'applicationId', description: 'Application UUID' })
+  @ApiParam({ name: 'creditId', description: 'Credit UUID' })
   @ApiResponse({
     status: 200,
     description: 'Risk evaluation result (recalculated)',
   })
-  async reevaluate(
-    @Param('applicationId', ParseUUIDPipe) applicationId: string,
-  ): Promise<RiskEvaluationResult> {
-    return this.riskEngineService.reevaluateApplication(applicationId);
+  async reevaluate(@Param() params: RiskEngineParamsDto): Promise<RiskEvaluationResult> {
+    return this.riskEngineService.reevaluateApplication(params.creditId);
   }
 
   @Post('simulate')
@@ -64,9 +40,7 @@ export class RiskEngineController {
     status: 200,
     description: 'Simulated risk evaluation result',
   })
-  async simulate(
-    @Body() dto: SimulateRiskDto,
-  ): Promise<Omit<RiskEvaluationResult, 'applicationId'>> {
+  async simulate(@Body() dto: SimulateRiskDto): Promise<Omit<RiskEvaluationResult, 'creditId'>> {
     return this.riskEngineService.simulateRisk(dto);
   }
 }
