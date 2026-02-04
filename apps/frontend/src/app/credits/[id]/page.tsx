@@ -2,7 +2,6 @@
 
 import { useParams } from 'next/navigation';
 import { useEffect } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
 import { Clock, User, DollarSign } from 'lucide-react';
 import { useCredit } from '@/services/credit/hooks/use-credit';
 import { useWebSocket } from '@/services/websocket/hooks/use-websocket';
@@ -19,28 +18,29 @@ import { CountryFlag } from '@/components/credits/country-flag';
 import { CreditActions } from '@/components/credits/credit-actions';
 import { formatCurrency } from '@/common/utils';
 import { Timeline } from '@/components/shadcn/timeline';
-import useDataNormalization from '@/common/hooks/useDataNormalization';
+import { useInvalidateCredits } from '@/services/credit/hooks/use-invalidate-credits';
 import { getEmploymentTypeLabel } from '@/common/constants/credit.constants';
+import useDataNormalization from '@/common/hooks/useDataNormalization';
 
 export default function ApplicationDetailPage() {
   const params = useParams();
   const id = params.id as string;
-  const queryClient = useQueryClient();
 
   const { data, isLoading, error } = useCredit(id);
   const { normalizeCreditResponse } = useDataNormalization();
   const credit = normalizeCreditResponse(data);
+  const { invalidateCredit, invalidateListAndStats } = useInvalidateCredits();
 
   const { subscribeToCredit } = useWebSocket({
     onStatusChanged: (event) => {
       if (event.creditId === id) {
-        queryClient.invalidateQueries({ queryKey: ['Credit', id] });
-        queryClient.invalidateQueries({ queryKey: ['Credits'] });
+        invalidateCredit(id);
+        invalidateListAndStats();
       }
     },
     onRiskEvaluated: (event) => {
       if (event.creditId === id) {
-        queryClient.invalidateQueries({ queryKey: ['Credit', id] });
+        invalidateCredit(id);
       }
     },
   });

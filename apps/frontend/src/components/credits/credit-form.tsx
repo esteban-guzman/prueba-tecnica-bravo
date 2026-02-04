@@ -2,15 +2,15 @@
 
 import React from 'react';
 import { Loader2 } from 'lucide-react';
-import { FormInputField, FormSelectField } from '@/components/shadcn/form-field';
 import { Button } from '@/components/shadcn/button';
 import { Card } from '@/components/shadcn/card';
 import { PageHeader } from '@/components/shadcn/page-header';
 import { Alert } from '@/components/shadcn/alert';
-import { EMPLOYMENT_TYPES } from '@/common/constants/credit.constants';
 import { FieldErrors, UseFormRegister } from 'react-hook-form';
 import { CreditForm as CreditFormType } from '@/services/credit/hooks/use-new-credit';
 import useNewCredit from '@/services/credit/hooks/use-new-credit';
+import { CreditFormProgress } from './credit-form-progress';
+import { CreditFormSteps } from './credit-form-steps';
 
 type UseNewCreditReturn = ReturnType<typeof useNewCredit>;
 
@@ -52,30 +52,19 @@ export const CreditForm: React.FC<Props> = (props) => {
     createMutation,
   } = props;
 
+  const stepLabels = ['Información Personal', 'Información Laboral', 'Detalles del Préstamo'];
+
   return (
-    <div className="max-w-2xl mx-auto">
-      <PageHeader title="Nuevo Crédito" description="Crear Crédito" backHref="/credits" />
+    <div className="w-full max-w-4xl mx-auto space-y-8">
+      <PageHeader
+        title="Nuevo Crédito"
+        description="Completa el formulario para crear una nueva solicitud de crédito"
+        backHref="/credits"
+      />
 
-      <div className="flex items-center justify-center mb-8">
-        {[1, 2, 3].map((step) => (
-          <div key={step} className="flex items-center">
-            <div
-              className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium ${
-                step <= currentStep ? 'bg-primary-600 text-white' : 'bg-gray-200 text-gray-500'
-              }`}
-            >
-              {step}
-            </div>
-            {step < 3 && (
-              <div
-                className={`w-16 h-1 ${step < currentStep ? 'bg-primary-600' : 'bg-gray-200'}`}
-              />
-            )}
-          </div>
-        ))}
-      </div>
+      <CreditFormProgress currentStep={currentStep} stepLabels={stepLabels} />
 
-      <Card className="p-6">
+      <Card className="p-8 shadow-lg border-gray-200">
         <form onSubmit={handleSubmit(onSubmit)}>
           {createMutation?.isError && (
             <Alert variant="error" className="mb-4">
@@ -83,127 +72,28 @@ export const CreditForm: React.FC<Props> = (props) => {
             </Alert>
           )}
 
-          {currentStep === 1 && (
-            <div className="space-y-4">
-              <h2 className="text-lg font-semibold mb-4">Información Personal</h2>
+          <CreditFormSteps
+            currentStep={currentStep}
+            register={register}
+            errors={errors}
+            isLoadingCountries={isLoadingCountries}
+            countryOptions={countryOptions}
+            isLoadingDocumentTypes={isLoadingDocumentTypes}
+            documentTypeLabel={documentTypeLabel}
+            currency={currency}
+          />
 
-              <FormSelectField
-                label="País"
-                name="country"
-                register={register}
-                options={
-                  isLoadingCountries ? [{ value: 'ES', label: 'Cargando...' }] : countryOptions
-                }
-                error={errors.country?.message as string | undefined}
-                required
-              />
-
-              {isLoadingDocumentTypes && (
-                <div className="text-sm text-gray-500 mb-2">Cargando tipos de documento...</div>
-              )}
-
-              <FormInputField
-                label="Nombre Completo"
-                name="fullName"
-                register={register}
-                placeholder="Juan García López"
-                error={errors.fullName?.message as string | undefined}
-                required
-              />
-
-              <FormInputField
-                label="Correo Electrónico"
-                name="email"
-                type="email"
-                register={register}
-                placeholder="juan@email.com"
-                error={errors.email?.message as string | undefined}
-                required
-              />
-
-              <FormInputField
-                label="Teléfono"
-                name="phone"
-                type="tel"
-                register={register}
-                placeholder="+34612345678"
-                error={errors.phone?.message as string | undefined}
-                required
-              />
-
-              <FormInputField
-                label={documentTypeLabel || 'Número de Documento'}
-                name="documentNumber"
-                register={register}
-                placeholder="12345678Z"
-                error={errors.documentNumber?.message as string | undefined}
-                required
-              />
-            </div>
-          )}
-
-          {currentStep === 2 && (
-            <div className="space-y-4">
-              <h2 className="text-lg font-semibold mb-4">Información Laboral</h2>
-
-              <FormSelectField
-                label="Tipo de Empleo"
-                name="employmentType"
-                register={register}
-                options={EMPLOYMENT_TYPES}
-                error={errors.employmentType?.message as string | undefined}
-                required
-              />
-
-              <FormInputField
-                label="Meses en el Empleo Actual"
-                name="employmentMonths"
-                type="number"
-                register={register}
-                inputProps={{ min: 0 }}
-                error={errors.employmentMonths?.message as string | undefined}
-                required
-              />
-
-              <FormInputField
-                label={`Ingreso Mensual (${currency})`}
-                name="monthlyIncome"
-                type="number"
-                register={register}
-                inputProps={{ min: 0, step: 100 }}
-                error={errors.monthlyIncome?.message as string | undefined}
-                required
-              />
-            </div>
-          )}
-
-          {currentStep === 3 && (
-            <div className="space-y-4">
-              <h2 className="text-lg font-semibold mb-4">Detalles del Préstamo</h2>
-
-              <FormInputField
-                label={`Monto Solicitado (${currency})`}
-                name="requestedAmount"
-                type="number"
-                register={register}
-                inputProps={{ min: 0, step: 100 }}
-                error={errors.requestedAmount?.message as string | undefined}
-                required
-              />
-
-              <div className="bg-gray-50 p-4 rounded-lg">
-                <h3 className="font-medium mb-2">Resumen</h3>
-                <p className="text-sm text-gray-600">
-                  Por favor revisa tu solicitud antes de enviar. Una vez enviada, tu crédito será
-                  evaluado automáticamente.
-                </p>
-              </div>
-            </div>
-          )}
-
-          <div className="flex justify-between mt-6 pt-6 border-t">
+          <div className="flex justify-between items-center mt-8 pt-6 border-t border-gray-200">
             {!isFirstStep ? (
-              <Button type="button" onClick={previousStep} variant="ghost">
+              <Button type="button" onClick={previousStep} variant="ghost" className="px-6">
+                <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M15 19l-7-7 7-7"
+                  />
+                </svg>
                 Anterior
               </Button>
             ) : (
@@ -211,18 +101,51 @@ export const CreditForm: React.FC<Props> = (props) => {
             )}
 
             {!isLastStep ? (
-              <Button type="button" onClick={handleNextStep} variant="primary">
+              <Button
+                type="button"
+                onClick={handleNextStep}
+                variant="primary"
+                className="px-8 ml-auto"
+              >
                 Siguiente
+                <svg className="w-4 h-4 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M9 5l7 7-7 7"
+                  />
+                </svg>
               </Button>
             ) : (
-              <Button type="submit" disabled={createMutation?.isPending} variant="primary">
+              <Button
+                type="submit"
+                disabled={createMutation?.isPending}
+                variant="primary"
+                className="px-8 ml-auto min-w-[140px]"
+              >
                 {createMutation?.isPending ? (
                   <>
                     <Loader2 className="h-4 w-4 mr-2 animate-spin" />
                     Enviando...
                   </>
                 ) : (
-                  'Enviar Crédito'
+                  <>
+                    <svg
+                      className="w-4 h-4 mr-2"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M5 13l4 4L19 7"
+                      />
+                    </svg>
+                    Enviar Crédito
+                  </>
                 )}
               </Button>
             )}

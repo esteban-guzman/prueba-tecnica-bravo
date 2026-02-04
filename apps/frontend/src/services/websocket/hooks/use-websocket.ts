@@ -38,12 +38,16 @@ export const useWebSocket = (options: IUseWebSocketOptions = {}): IUseWebSocketR
     const socket = socketRef.current;
 
     const handleConnect = () => {
-      console.log('WebSocket connected');
+      if (process.env.NODE_ENV === 'development') {
+        console.log('WebSocket connected');
+      }
       setIsConnected(true);
     };
 
     const handleDisconnect = () => {
-      console.log('WebSocket disconnected');
+      if (process.env.NODE_ENV === 'development') {
+        console.log('WebSocket disconnected');
+      }
       setIsConnected(false);
     };
 

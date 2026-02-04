@@ -7,31 +7,10 @@ export interface IUseCreditsFilters {
   limit?: number;
 }
 
-export interface IUseCreditParams {
-  id?: string;
-}
-
-export interface ICreateCreditData {
-  country: string;
-  fullName: string;
-  email: string;
-  phone: string;
-  documentNumber: string;
-  requestedAmount: number;
-  monthlyIncome: number;
-  employmentType: string;
-  employmentMonths: number;
-}
-
 export interface IUpdateCreditStatusParams {
   id: string;
   status: string;
   reason?: string;
-}
-
-export interface IUpdateStatusContext {
-  previousList: any;
-  previousItem: any;
 }
 
 export interface ICreditsGetAllParams {
@@ -90,10 +69,6 @@ export interface ICreditUpdateStatusResponse {
   status: CreditStatus;
   rejectionReason?: string;
   updatedAt: string;
-}
-
-export interface ICreditsGetStatusParams {
-  country?: string;
 }
 
 export interface ICreditsGetStatusResponse {

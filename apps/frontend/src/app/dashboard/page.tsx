@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { ArrowRight, TrendingUp, Clock, CheckCircle2, XCircle } from 'lucide-react';
 import { Button } from '@/components/shadcn/button';
 import { Card } from '@/components/shadcn/card';
@@ -16,6 +16,8 @@ import { useWebSocket } from '@/services/websocket/hooks/use-websocket';
 import { formatCurrency, formatDate } from '@/common/utils';
 import useDataNormalization from '@/common/hooks/useDataNormalization';
 import { ICreditsGetStatusResponse } from '@/services/credit/interface/credit.interfaces';
+import { useInvalidateCredits } from '@/services/credit/hooks/use-invalidate-credits';
+import { queryConfigs } from '@/common/config/react-query.config';
 
 const QueueRow = ({ label, value }: { label: string; value: string }) => {
   return (
@@ -27,25 +29,22 @@ const QueueRow = ({ label, value }: { label: string; value: string }) => {
 };
 
 export default function HomePage() {
-  const queryClient = useQueryClient();
-
   const statsQuery = useQuery({
     queryKey: ['Credits-stats'],
     queryFn: () => creditApi.getStatus(),
-    staleTime: 30_000,
+    ...queryConfigs.stats,
   });
 
   const recentQuery = useCredits({ page: 1, limit: 8 });
   const { normalizeResponse, extractCreditsArray } = useDataNormalization();
+  const { invalidateListAndStats } = useInvalidateCredits();
 
   useWebSocket({
     onCreditCreated: () => {
-      queryClient.invalidateQueries({ queryKey: ['Credits-stats'] });
-      queryClient.invalidateQueries({ queryKey: ['Credits'] });
+      invalidateListAndStats();
     },
     onStatusChanged: () => {
-      queryClient.invalidateQueries({ queryKey: ['Credits-stats'] });
-      queryClient.invalidateQueries({ queryKey: ['Credits'] });
+      invalidateListAndStats();
     },
   });
 

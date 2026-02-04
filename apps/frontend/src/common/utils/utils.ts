@@ -42,21 +42,3 @@ export const formatCurrency = (amount: number | undefined | null, currency: stri
     currency,
   }).format(amount);
 };
-
-export const formatNumber = (value: number): string => {
-  return new Intl.NumberFormat().format(value);
-};
-
-export const getInitials = (name: string): string => {
-  return name
-    .split(' ')
-    .map((n) => n[0])
-    .join('')
-    .toUpperCase()
-    .slice(0, 2);
-};
-
-export const truncate = (str: string, length: number): string => {
-  if (str.length <= length) return str;
-  return str.slice(0, length) + '...';
-};

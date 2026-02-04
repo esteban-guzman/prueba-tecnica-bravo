@@ -1,6 +1,7 @@
 import apiClient from '.';
 import { AxiosError } from 'axios';
 import { IApiResponse } from '../interface/response';
+import { ApiError } from '../errors/api-error';
 
 export type IRequestMethod = 'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH';
 
@@ -26,17 +27,9 @@ export const request = async <T>(
     return data?.data;
   } catch (error: unknown) {
     if (error instanceof AxiosError) {
-      throw {
-        status: error.response?.status || 0,
-        message: error.response?.data?.message || error.message,
-        response: {
-          status: error.response?.status || 0,
-          data: error.response?.data || { message: error.message },
-        },
-      };
+      throw ApiError.fromAxiosError(error);
     }
 
-    const message = (error as Error)?.message ?? String(error);
-    throw { response: { status: 0, data: { message } } };
+    throw ApiError.fromUnknownError(error);
   }
 };

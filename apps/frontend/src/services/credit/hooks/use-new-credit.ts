@@ -1,21 +1,13 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { toast } from 'sonner';
-import { useRouter } from 'next/navigation';
-import { AxiosError } from 'axios';
 
-import { creditApi } from '@/services/credit/api/credit.api';
-import { countriesApi } from '@/services/countries/api/countries.api';
 import { useMultiStepForm } from '@/common/hooks/use-multi-step-form';
 import { useTimezone } from '@/contexts/timezone.context';
-import { ICreditCreateResponse } from '@/services/credit/interface/credit.interfaces';
 import { useCountryData } from './use-country-data';
 import { useDocumentValidation } from './use-document-validation';
-import { useDocumentExistence } from './use-document-existence';
-import { useEmailExistence } from './use-email-existence';
-import { usePhoneExistence } from './use-phone-existence';
+import { useStepValidation } from './use-step-validation';
+import { useCreditMutation } from './use-credit-mutation';
 
 export const CreditSchema = z.object({
   country: z.enum(['ES', 'MX', 'PT'], {
@@ -34,10 +26,7 @@ export const CreditSchema = z.object({
 export type CreditForm = z.infer<typeof CreditSchema>;
 
 export function useNewCredit() {
-  const router = useRouter();
-  const queryClient = useQueryClient();
   const { timezone } = useTimezone();
-
   const { currentStep, isFirstStep, isLastStep, nextStep, previousStep } = useMultiStepForm({
     totalSteps: 3,
   });
@@ -63,8 +52,6 @@ export function useNewCredit() {
 
   const selectedCountry = watch('country');
   const documentNumber = watch('documentNumber');
-  const email = watch('email');
-  const phone = watch('phone');
 
   const {
     countries,
@@ -85,106 +72,26 @@ export function useNewCredit() {
     errors,
   });
 
-  useDocumentExistence({
-    documentNumber,
-    country: selectedCountry,
+  const { validateStep } = useStepValidation({
     setError,
-    clearErrors,
     trigger,
     errors,
   });
 
-  useEmailExistence({
-    email,
+  const { createMutation, createCredit } = useCreditMutation({
     setError,
-    clearErrors,
-    trigger,
-    errors,
-  });
-
-  usePhoneExistence({
-    phone,
-    setError,
-    clearErrors,
-    trigger,
-    errors,
-  });
-
-  const createMutation = useMutation({
-    mutationFn: (data: Parameters<typeof creditApi.create>[0]) => creditApi.create(data),
-    onSuccess: (data: ICreditCreateResponse) => {
-      queryClient.invalidateQueries({ queryKey: ['Credits'], refetchType: 'active' });
-      queryClient.invalidateQueries({ queryKey: ['Credits-stats'], refetchType: 'active' });
-      toast.success('Crédito creado exitosamente');
-      if (data?.id) {
-        router.push(`/credits/${data.id}`);
-      }
-    },
-    onError: (error: AxiosError<{ message?: string; errors?: string[] }>) => {
-      if (
-        error?.response?.data &&
-        typeof error.response.data === 'object' &&
-        'message' in error.response.data
-      ) {
-        const errorData = error.response.data;
-        if (errorData.errors && Array.isArray(errorData.errors)) {
-          setError('documentNumber', {
-            type: 'manual',
-            message: errorData.errors.join(', '),
-          });
-          toast.error('Error en la validación del documento');
-        } else {
-          toast.error('Error al enviar crédito. Por favor intenta de nuevo.');
-        }
-      } else {
-        toast.error('Error al enviar crédito. Por favor intenta de nuevo.');
-      }
-    },
+    timezone,
   });
 
   const onSubmit = (data: CreditForm) => {
-    createMutation.mutate({
-      ...data,
-      timezone,
-    });
+    createCredit(data);
   };
 
   const handleNextStep = async () => {
-    if (currentStep === 1) {
-      const isValid = await trigger(['country', 'fullName', 'email', 'phone', 'documentNumber']);
-      if (!isValid) return;
-      if (errors.documentNumber?.message) {
-        toast.error('Por favor corrige los errores antes de continuar');
-        return;
-      }
-      if (documentNumber && documentNumber.length >= 8) {
-        try {
-          const formatResult = await countriesApi.validateDocument(selectedCountry, documentNumber);
-          if (!formatResult.isValid) {
-            setError('documentNumber', {
-              type: 'manual',
-              message: formatResult.errors.join(', '),
-            });
-            toast.error('Por favor corrige los errores antes de continuar');
-            return;
-          }
-
-          const existsResult = await creditApi.checkDocumentExists(documentNumber, selectedCountry);
-          if (existsResult.exists) {
-            setError('documentNumber', {
-              type: 'manual',
-              message: 'Un crédito con este número de documento ya existe',
-            });
-            toast.error('Por favor corrige los errores antes de continuar');
-            return;
-          }
-        } catch (err) {
-          console.error('Document validation error:', err);
-        }
-      }
+    const isValid = await validateStep(currentStep, documentNumber, selectedCountry);
+    if (isValid) {
+      nextStep();
     }
-
-    nextStep();
   };
 
   return {

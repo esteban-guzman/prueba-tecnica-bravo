@@ -1,13 +1,24 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useMemo, useCallback } from 'react';
 import { CreditStatus, RiskLevel } from '@/types/credito.types';
 import { Button } from '@/components/shadcn/button';
 import { Card } from '@/components/shadcn/card';
 import { Modal } from '@/components/shadcn/modal';
 import { Alert } from '@/components/shadcn/alert';
-import { useUpdateStatus } from '@/services/credit/hooks/use-update-status';
-import { useQueryClient } from '@tanstack/react-query';
+import { useCreditActionModal } from './hooks/use-credit-action-modal';
+import { CreditActionModalContent } from './credit-action-modal-content';
+import {
+  isActionableStatus,
+  canApproveCredit,
+  getApproveDisabledReason,
+} from '@/common/utils/credit-validation';
+import {
+  getModalTitle,
+  getButtonVariant,
+  getAriaLabel,
+} from '@/common/utils/credit-action-helpers';
+import { isConfirmDisabled } from '@/common/utils/validation-helpers';
 
 export interface CreditActionsProps {
   creditId: string;
@@ -17,34 +28,6 @@ export interface CreditActionsProps {
   onStatusChange?: () => void;
 }
 
-const MIN_REJECTION_REASON_LENGTH = 10;
-const MAX_REJECTION_REASON_LENGTH = 500;
-
-const canApprove = (status: CreditStatus, riskScore?: number, riskLevel?: RiskLevel): boolean => {
-  const validStatus = status === 'RISK_EVALUATION' || status === 'ADDITIONAL_REVIEW';
-  const hasRiskScore = riskScore !== null && riskScore !== undefined;
-  const isNotHighRisk = riskLevel !== 'HIGH';
-
-  return validStatus && hasRiskScore && isNotHighRisk;
-};
-
-const getApproveDisabledReason = (
-  status: CreditStatus,
-  riskScore?: number,
-  riskLevel?: RiskLevel
-): string | null => {
-  if (status !== 'RISK_EVALUATION' && status !== 'ADDITIONAL_REVIEW') {
-    return 'El crédito no está en un estado válido para aprobación';
-  }
-  if (riskScore === null || riskScore === undefined) {
-    return 'Falta evaluación de riesgo';
-  }
-  if (riskLevel === 'HIGH') {
-    return 'No se puede aprobar: El crédito tiene riesgo alto (HIGH)';
-  }
-  return null;
-};
-
 export const CreditActions = ({
   creditId,
   status,
@@ -52,97 +35,103 @@ export const CreditActions = ({
   riskLevel,
   onStatusChange,
 }: CreditActionsProps) => {
-  const queryClient = useQueryClient();
-  const updateStatus = useUpdateStatus();
-  const [modalOpen, setModalOpen] = useState(false);
-  const [action, setAction] = useState<'APPROVED' | 'REJECTED' | null>(null);
-  const [reason, setReason] = useState('');
+  const modal = useCreditActionModal({
+    creditId,
+    status,
+    riskScore,
+    riskLevel,
+    onStatusChange,
+  });
 
-  const openConfirm = (act: 'APPROVED' | 'REJECTED') => {
-    setAction(act);
-    setReason('');
-    setModalOpen(true);
-  };
+  const validation = useMemo(
+    () => ({
+      canApproveOrReject: isActionableStatus(status),
+      approveDisabled: !canApproveCredit(status, riskScore, riskLevel),
+      approveDisabledReason: getApproveDisabledReason(status, riskScore, riskLevel),
+    }),
+    [status, riskScore, riskLevel]
+  );
 
-  const handleConfirm = () => {
-    if (!creditId || !action) return;
+  const confirmDisabled = useMemo(
+    () =>
+      isConfirmDisabled({
+        isPending: modal.isPending,
+        action: modal.action,
+        canApprove: modal.canApprove,
+        isReasonValid: modal.isReasonValid,
+      }),
+    [modal.isPending, modal.action, modal.canApprove, modal.isReasonValid]
+  );
 
-    if (action === 'APPROVED' && !canApprove(status, riskScore, riskLevel)) {
-      const reason = getApproveDisabledReason(status, riskScore, riskLevel);
-      if (reason) {
-        return;
-      }
-    }
-    if (action === 'REJECTED') {
-      const trimmedReason = reason.trim();
-      if (!trimmedReason || trimmedReason.length < MIN_REJECTION_REASON_LENGTH) {
-        return;
-      }
-    }
+  const handleApprove = useCallback(() => {
+    modal.open('APPROVED');
+  }, [modal]);
 
-    updateStatus.mutate(
-      {
-        id: creditId,
-        status: action,
-        reason: action === 'REJECTED' ? reason.trim() : undefined,
-      },
-      {
-        onSuccess: () => {
-          queryClient.invalidateQueries({ queryKey: ['Credits'] });
-          queryClient.invalidateQueries({ queryKey: ['Credit', creditId] });
-          setModalOpen(false);
-          setReason('');
-          setAction(null);
-          onStatusChange?.();
-        },
-      }
-    );
-  };
+  const handleReject = useCallback(() => {
+    modal.open('REJECTED');
+  }, [modal]);
 
-  const canApproveOrReject = status === 'RISK_EVALUATION' || status === 'ADDITIONAL_REVIEW';
-  const approveDisabled = !canApprove(status, riskScore, riskLevel);
-  const approveDisabledReason = getApproveDisabledReason(status, riskScore, riskLevel);
-  const rejectionReasonValid =
-    reason.trim().length >= MIN_REJECTION_REASON_LENGTH &&
-    reason.trim().length <= MAX_REJECTION_REASON_LENGTH;
+  const handleModalClose = useCallback(() => {
+    modal.close();
+  }, [modal]);
 
-  if (!canApproveOrReject && status !== 'PENDING') {
+  const handleModalConfirm = useCallback(() => {
+    modal.handleConfirm();
+  }, [modal]);
+
+  if (!validation.canApproveOrReject && status !== 'PENDING') {
     return null;
   }
 
   return (
     <>
-      <Card className="p-6">
+      <Card className="p-6" role="region" aria-label="Acciones de crédito">
         <h2 className="text-lg font-semibold mb-4">Acciones</h2>
         <div className="space-y-2">
-          {canApproveOrReject && (
+          {validation.canApproveOrReject && (
             <>
-              {approveDisabled && approveDisabledReason && (
-                <Alert variant="warning" className="mb-2">
-                  <p className="text-sm">{approveDisabledReason}</p>
-                </Alert>
+              {validation.approveDisabled && validation.approveDisabledReason && (
+                <div role="alert" className="mb-2">
+                  <Alert variant="warning">
+                    <p className="text-sm">{validation.approveDisabledReason}</p>
+                  </Alert>
+                </div>
               )}
               <Button
                 variant="primary"
                 className="w-full"
-                onClick={() => openConfirm('APPROVED')}
-                disabled={updateStatus.isPending || approveDisabled}
-                title={approveDisabled ? approveDisabledReason || undefined : undefined}
+                onClick={handleApprove}
+                disabled={modal.isPending || validation.approveDisabled}
+                title={
+                  validation.approveDisabled
+                    ? validation.approveDisabledReason || undefined
+                    : undefined
+                }
+                aria-label="Aprobar crédito"
+                aria-describedby={
+                  validation.approveDisabled ? 'approve-disabled-reason' : undefined
+                }
               >
                 Aprobar
               </Button>
               <Button
                 variant="danger"
                 className="w-full"
-                onClick={() => openConfirm('REJECTED')}
-                disabled={updateStatus.isPending}
+                onClick={handleReject}
+                disabled={modal.isPending}
+                aria-label="Rechazar crédito"
               >
                 Rechazar
               </Button>
             </>
           )}
           {status === 'PENDING' && (
-            <Button variant="ghost" className="w-full" disabled>
+            <Button
+              variant="ghost"
+              className="w-full"
+              disabled
+              aria-label="Cancelar crédito (deshabilitado)"
+            >
               Cancelar
             </Button>
           )}
@@ -150,87 +139,42 @@ export const CreditActions = ({
       </Card>
 
       <Modal
-        open={modalOpen}
-        onClose={() => {
-          setModalOpen(false);
-          setReason('');
-          setAction(null);
-        }}
-        title={action === 'APPROVED' ? 'Confirmar Aprobación' : 'Confirmar Rechazo'}
+        open={modal.isOpen}
+        onClose={handleModalClose}
+        title={getModalTitle(modal.action)}
         footer={
           <>
             <Button
               variant="ghost"
-              onClick={() => {
-                setModalOpen(false);
-                setReason('');
-                setAction(null);
-              }}
+              onClick={handleModalClose}
+              disabled={modal.isPending}
+              aria-label="Cancelar acción"
             >
               Cancelar
             </Button>
             <Button
-              variant={action === 'APPROVED' ? 'primary' : 'danger'}
-              onClick={handleConfirm}
-              disabled={
-                updateStatus.isPending ||
-                (action === 'APPROVED' && approveDisabled) ||
-                (action === 'REJECTED' && !rejectionReasonValid)
-              }
+              variant={getButtonVariant(modal.action)}
+              onClick={handleModalConfirm}
+              disabled={confirmDisabled}
+              aria-label={getAriaLabel(modal.action)}
             >
-              {updateStatus.isPending ? 'Procesando...' : 'Confirmar'}
+              {modal.isPending ? 'Procesando...' : 'Confirmar'}
             </Button>
           </>
         }
       >
-        {action === 'REJECTED' ? (
-          <>
-            <Alert variant="warning">
-              Por favor proporciona una razón para el rechazo (mínimo {MIN_REJECTION_REASON_LENGTH}{' '}
-              caracteres)
-            </Alert>
-            <textarea
-              value={reason}
-              onChange={(e) => {
-                const value = e.target.value;
-                if (value.length <= MAX_REJECTION_REASON_LENGTH) {
-                  setReason(value);
-                }
-              }}
-              className="w-full mt-3 rounded-md border border-gray-300 p-2 focus:outline-none focus:ring-2 focus:ring-primary-500"
-              rows={4}
-              placeholder="Razón del rechazo..."
-            />
-            <div className="mt-2 flex justify-between text-xs text-gray-500">
-              <span>
-                {reason.trim().length < MIN_REJECTION_REASON_LENGTH
-                  ? `Mínimo ${MIN_REJECTION_REASON_LENGTH} caracteres (faltan ${MIN_REJECTION_REASON_LENGTH - reason.trim().length})`
-                  : 'Longitud válida'}
-              </span>
-              <span>
-                {reason.length}/{MAX_REJECTION_REASON_LENGTH}
-              </span>
-            </div>
-            {reason.trim().length > 0 && reason.trim().length < MIN_REJECTION_REASON_LENGTH && (
-              <Alert variant="warning" className="mt-2">
-                <p className="text-sm">
-                  La razón debe tener al menos {MIN_REJECTION_REASON_LENGTH} caracteres.
-                </p>
-              </Alert>
-            )}
-          </>
-        ) : (
-          <>
-            {approveDisabled && approveDisabledReason ? (
-              <Alert variant="error">
-                <p className="font-medium mb-2">No se puede aprobar este crédito:</p>
-                <p>{approveDisabledReason}</p>
-              </Alert>
-            ) : (
-              <p>¿Estás seguro de que quieres aprobar este crédito?</p>
-            )}
-          </>
-        )}
+        <CreditActionModalContent
+          action={modal.action}
+          reason={modal.reason}
+          onReasonChange={modal.setReason}
+          isReasonValid={modal.isReasonValid}
+          reasonError={modal.reasonError}
+          reasonLength={modal.reasonLength}
+          remainingChars={modal.remainingChars}
+          canApprove={modal.canApprove}
+          approveDisabledReason={validation.approveDisabledReason}
+          isPending={modal.isPending}
+        />
       </Modal>
     </>
   );

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Loader2 } from 'lucide-react';
 import { Input } from '@/components/shadcn/input';
@@ -9,7 +9,9 @@ import { Card } from '@/components/shadcn/card';
 import Image from 'next/image';
 import { useLogin } from '@/services/auth/hooks/use-login';
 
-export default function LoginPage() {
+export const dynamic = 'force-dynamic';
+
+function LoginPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [email, setEmail] = useState('');
@@ -108,5 +110,15 @@ export default function LoginPage() {
         </Card>
       </div>
     </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense
+      fallback={<div className="min-h-[60vh] flex items-center justify-center">Cargando...</div>}
+    >
+      <LoginPageContent />
+    </Suspense>
   );
 }

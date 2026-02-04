@@ -1,8 +1,8 @@
 'use client';
 
 import React from 'react';
-import { getCountryFlag, getCountryName } from '@/common/constants/credit.constants';
 import { cn } from '@/common/utils';
+import { getCountryFlag, getCountryName } from '@/common/constants/credit.constants';
 
 export interface CountryFlagProps {
   country: string;
