@@ -18,8 +18,8 @@ Fecha: 2026-02-02
   - POST `/api/auth/login` — autenticación / obtención JWT
   - GET `/api/auth/profile` — perfil del usuario
 - Risk Engine
-  - GET `/api/risk-engine/evaluate/:applicationId` — evaluar (controller: `apps/backend/src/modules/risk-engine/infrastructure/controllers/risk-engine.controller.ts`)
-  - POST `/api/risk-engine/reevaluate/:applicationId` — reevaluar
+  - GET `/api/risk-engine/evaluate/:creditId` — evaluar (controller: `apps/backend/src/modules/risk-engine/infrastructure/controllers/risk-engine.controller.ts`)
+  - POST `/api/risk-engine/reevaluate/:creditId` — reevaluar
   - POST `/api/risk-engine/simulate` — simular evaluación
 - Countries, Bank Providers, Webhooks: rutas públicas/privadas para validaciones, integraciones bancarias y gestión de webhooks (ver `apps/backend/src/modules/*/infrastructure/controllers`).
 
@@ -60,7 +60,7 @@ Fecha: 2026-02-02
   - Cache strategy: `apps/backend/src/modules/cache/strategies/risk-cache.strategy.ts`
 - Flujo de evaluación:
   1. Controller recibe petición (JWT guard).
-  2. `RiskEngineService.evaluateApplication(applicationId)`:
+  2. `RiskEngineService.evaluateApplication(creditId)`:
      - Comprueba cache; si existe devuelve cached.
      - Carga aplicación desde repo TypeORM.
      - Obtiene config por país.
