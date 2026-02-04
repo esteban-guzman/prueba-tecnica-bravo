@@ -1,8 +1,8 @@
 import { Injectable, BadRequestException } from '@nestjs/common';
-import { IBankProvider } from '../../domain/interfaces/bank-provider.interface';
-import { SpainBankAdapter } from '../../infrastructure/adapters/spain-bank.adapter';
-import { MexicoBankAdapter } from '../../infrastructure/adapters/mexico-bank.adapter';
-import { PortugalBankAdapter } from '../../infrastructure/adapters/portugal-bank.adapter';
+import { IBankProvider } from '@modules/bank-providers/domain/interfaces/bank-provider.interface';
+import { SpainBankAdapter } from '@modules/bank-providers/infrastructure/adapters/spain-bank.adapter';
+import { MexicoBankAdapter } from '@modules/bank-providers/infrastructure/adapters/mexico-bank.adapter';
+import { PortugalBankAdapter } from '@modules/bank-providers/infrastructure/adapters/portugal-bank.adapter';
 
 @Injectable()
 export class BankAdapterFactory {
@@ -22,11 +22,9 @@ export class BankAdapterFactory {
 
   getAdapter(countryCode: string): IBankProvider {
     const adapter = this.adapters.get(countryCode.toUpperCase());
-    
+
     if (!adapter) {
-      throw new BadRequestException(
-        `No bank provider available for country: ${countryCode}`,
-      );
+      throw new BadRequestException(`No bank provider available for country: ${countryCode}`);
     }
 
     return adapter;
@@ -36,14 +34,16 @@ export class BankAdapterFactory {
     return Array.from(this.adapters.keys());
   }
 
-  async getAvailableProviders(): Promise<Array<{
-    country: string;
-    providerCode: string;
-    providerName: string;
-    available: boolean;
-  }>> {
+  async getAvailableProviders(): Promise<
+    Array<{
+      country: string;
+      providerCode: string;
+      providerName: string;
+      available: boolean;
+    }>
+  > {
     const providers = [];
-    
+
     for (const [country, adapter] of this.adapters) {
       const available = await adapter.isAvailable();
       providers.push({
@@ -53,7 +53,7 @@ export class BankAdapterFactory {
         available,
       });
     }
-    
+
     return providers;
   }
 }

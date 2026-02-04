@@ -1,25 +1,21 @@
 import { Injectable, Logger } from '@nestjs/common';
-import {
-  IBankProvider,
-  BankCustomerData,
-  BankTransactionInfo,
-} from '../../domain/interfaces/bank-provider.interface';
+import { IBankProvider, BankCustomerData, BankTransactionInfo } from '../../domain/interfaces/bank-provider.interface';
 
 @Injectable()
 export class SpainBankAdapter implements IBankProvider {
   private readonly logger = new Logger(SpainBankAdapter.name);
-  
+
   readonly providerCode = 'ES_OPENBANK';
   readonly providerName = 'Spain Open Banking API';
   readonly country = 'ES';
 
   async fetchCustomerData(documentNumber: string): Promise<BankCustomerData> {
     this.logger.log(`Fetching customer data for document: ${documentNumber.slice(0, 4)}****`);
-    
+
     await this.simulateApiDelay();
 
     const hash = this.hashCode(documentNumber);
-    
+
     return {
       customerId: `ES-${hash.toString().slice(0, 8)}`,
       fullName: 'Customer Name (from bank)',
@@ -42,20 +38,16 @@ export class SpainBankAdapter implements IBankProvider {
   async verifyAccount(documentNumber: string, accountNumber: string): Promise<boolean> {
     this.logger.log(`Verifying account for document: ${documentNumber.slice(0, 4)}****`);
     await this.simulateApiDelay();
-    
+
     return accountNumber.startsWith('ES');
   }
 
-  async getTransactionHistory(
-    documentNumber: string,
-    fromDate: Date,
-    toDate: Date,
-  ): Promise<BankTransactionInfo[]> {
+  async getTransactionHistory(documentNumber: string, fromDate: Date, toDate: Date): Promise<BankTransactionInfo[]> {
     this.logger.log(
       `Fetching transactions for ${documentNumber.slice(0, 4)}**** from ${fromDate.toISOString()} to ${toDate.toISOString()}`,
     );
     await this.simulateApiDelay();
-    
+
     const hash = this.hashCode(documentNumber);
     return this.generateMockTransactions(hash, 'EUR', 30);
   }
@@ -72,20 +64,16 @@ export class SpainBankAdapter implements IBankProvider {
     let hash = 0;
     for (let i = 0; i < str.length; i++) {
       const char = str.charCodeAt(i);
-      hash = ((hash << 5) - hash) + char;
+      hash = (hash << 5) - hash + char;
       hash = hash & hash;
     }
     return Math.abs(hash);
   }
 
-  private generateMockTransactions(
-    seed: number,
-    currency: string,
-    count: number = 10,
-  ): BankTransactionInfo[] {
+  private generateMockTransactions(seed: number, currency: string, count: number = 10): BankTransactionInfo[] {
     const categories = ['salary', 'utilities', 'groceries', 'transfer', 'other'];
     const transactions: BankTransactionInfo[] = [];
-    
+
     for (let i = 0; i < count; i++) {
       const isCredit = (seed + i) % 5 === 0;
       transactions.push({
@@ -97,7 +85,7 @@ export class SpainBankAdapter implements IBankProvider {
         category: categories[(seed + i) % categories.length],
       });
     }
-    
+
     return transactions;
   }
 }

@@ -10,13 +10,7 @@ import { AuthModule } from '../auth/auth.module';
 @Module({
   imports: [forwardRef(() => AuthModule)],
   controllers: [BankProvidersController],
-  providers: [
-    SpainBankAdapter,
-    MexicoBankAdapter,
-    PortugalBankAdapter,
-    BankAdapterFactory,
-    BankProviderService,
-  ],
+  providers: [SpainBankAdapter, MexicoBankAdapter, PortugalBankAdapter, BankAdapterFactory, BankProviderService],
   exports: [BankProviderService, BankAdapterFactory],
 })
 export class BankProvidersModule {}

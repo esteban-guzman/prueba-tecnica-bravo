@@ -1,7 +1,7 @@
 import { Controller, Get, Query, UseGuards } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiQuery, ApiBearerAuth } from '@nestjs/swagger';
-import { BankProviderService } from '../../application/services/bank-provider.service';
-import { JwtAuthGuard } from '../../../auth/infrastructure/guards/jwt-auth.guard';
+import { BankProviderService } from '@modules/bank-providers/application/services/bank-provider.service';
+import { JwtAuthGuard } from '@modules/auth/infrastructure/guards/jwt-auth.guard';
 
 @ApiTags('bank-providers')
 @Controller('bank-providers')
@@ -28,10 +28,7 @@ export class BankProvidersController {
     status: 200,
     description: 'Customer bank data',
   })
-  async getCustomerData(
-    @Query('country') country: string,
-    @Query('document') document: string,
-  ) {
+  async getCustomerData(@Query('country') country: string, @Query('document') document: string) {
     return this.bankService.fetchCustomerData(country, document);
   }
 
@@ -61,10 +58,7 @@ export class BankProvidersController {
     status: 200,
     description: 'Income analysis result',
   })
-  async analyzeIncome(
-    @Query('country') country: string,
-    @Query('document') document: string,
-  ) {
+  async analyzeIncome(@Query('country') country: string, @Query('document') document: string) {
     return this.bankService.analyzeIncome(country, document);
   }
 }

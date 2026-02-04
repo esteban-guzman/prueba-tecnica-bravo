@@ -29,16 +29,12 @@ export interface IBankProvider {
   readonly providerCode: string;
   readonly providerName: string;
   readonly country: string;
-  
+
   fetchCustomerData(documentNumber: string): Promise<BankCustomerData>;
-  
+
   verifyAccount(documentNumber: string, accountNumber: string): Promise<boolean>;
-  
-  getTransactionHistory(
-    documentNumber: string,
-    fromDate: Date,
-    toDate: Date,
-  ): Promise<BankTransactionInfo[]>;
-  
+
+  getTransactionHistory(documentNumber: string, fromDate: Date, toDate: Date): Promise<BankTransactionInfo[]>;
+
   isAvailable(): Promise<boolean>;
 }
