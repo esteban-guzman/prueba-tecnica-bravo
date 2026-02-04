@@ -1,0 +1,145 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 222.2 84% 4.9%;
+    --border: 214.3 31.8% 91.4%;
+    --color-primary: #201D49;
+    --color-primary-dark: #1b183f;
+    --color-primary-400: #7f74b8;
+    --color-primary-soft: #e6e5f1;
+    --on-primary: #ffffff;
+
+    --color-secondary: #8062DE;
+    --color-secondary-dark: #6f53c6;
+    --color-secondary-400: #9f83ea;
+    --color-secondary-soft: #eee9fb;
+    --on-secondary: #ffffff;
+    --color-accent: #43B9CD;
+    --color-accent-dark: #2f9aa0;
+    --color-accent-400: #3dcfd1;
+    --color-accent-soft: #e8fbfd;
+    --on-accent: #ffffff;
+  }
+
+  .dark {
+    --background: 222.2 84% 4.9%;
+    --foreground: 210 40% 98%;
+    --border: 217.2 32.6% 17.5%;
+    /* Dark theme overrides */
+    --color-primary: #0a051f;
+    --color-primary-dark: #050217;
+    --color-primary-400: #46307a;
+    --color-primary-soft: #100b29;
+    --on-primary: #ffffff;
+
+    --color-secondary: #322054;
+    --color-secondary-dark: #211434;
+    --color-secondary-400: #46307a;
+    --color-secondary-soft: #2b1f45;
+    --on-secondary: #ffffff;
+    --color-accent: #0b373a;
+    --color-accent-dark: #071f22;
+    --color-accent-400: #135355;
+    --color-accent-soft: #10282a;
+    --on-accent: #ffffff;
+  }
+
+  * {
+    border-color: hsl(var(--border));
+  }
+
+  body {
+    background-color: hsl(var(--background));
+    color: hsl(var(--foreground));
+  }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center rounded-md font-medium transition-colors focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50;
+  }
+
+  .btn:focus-visible {
+    outline: 2px solid transparent;
+    outline-offset: 2px;
+    box-shadow: 0 0 0 3px rgba(32,29,73,0.12);
+  }
+
+  .btn-primary {
+    @apply inline-flex items-center justify-center rounded-md font-medium px-4 py-2;
+    background-color: var(--color-primary);
+    color: var(--on-primary);
+    border: none;
+  }
+
+  .btn-primary:hover {
+    background-color: var(--color-primary-dark);
+  }
+
+  .btn-secondary {
+    @apply inline-flex items-center justify-center rounded-md font-medium px-4 py-2;
+    background-color: var(--color-secondary);
+    color: var(--on-secondary);
+    border: none;
+  }
+
+  .btn-secondary:hover {
+    background-color: var(--color-secondary-dark);
+  }
+
+  .btn-danger {
+    @apply inline-flex items-center justify-center rounded-md font-medium bg-red-600 text-white hover:bg-red-500 px-4 py-2;
+  }
+
+  .card {
+    @apply rounded-lg border bg-white shadow-sm;
+  }
+
+  .input {
+    @apply w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none;
+    transition: box-shadow .15s ease, border-color .15s ease;
+  }
+
+  .input:focus {
+    border-color: var(--color-primary-400);
+    box-shadow: 0 0 0 3px rgba(32,29,73,0.08);
+  }
+
+  .label {
+    @apply block text-sm font-medium text-gray-700 mb-1;
+  }
+
+  .badge {
+    @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium;
+  }
+
+  .badge-success {
+    @apply badge bg-success-50 text-success-600;
+  }
+
+  .badge-warning {
+    @apply badge bg-warning-50 text-warning-600;
+  }
+
+  .badge-danger {
+    @apply badge bg-danger-50 text-danger-600;
+  }
+
+  .badge-info {
+    @apply badge;
+    background-color: var(--color-primary-soft);
+    color: var(--color-primary);
+  }
+ 
+  .title-primary {
+    color: var(--color-primary);
+  }
+
+  .title-secondary {
+    color: var(--color-secondary);
+  }
+}
