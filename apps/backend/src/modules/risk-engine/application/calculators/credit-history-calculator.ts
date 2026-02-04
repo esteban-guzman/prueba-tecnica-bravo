@@ -32,15 +32,34 @@ export class CreditHistoryCalculator {
 
   /**
    * Versión conveniente: extrae los valores de la entidad Credit.
+   *
+   * ⚠️ SIMULATION: Uses a hardcoded credit score of 700.
+   * In production, this should fetch the actual credit score from a credit bureau.
    */
   calculateFromApplication(application: CreditTypeOrmEntity, config: RiskConfig): number {
-    const creditScore = 700; // Simulado hasta integración con buró
+    // TODO: Replace with real credit bureau integration
+    const creditScore = 700; // Simulated credit score until real bureau integration
     const income = parseFloat(application.monthlyIncome);
     return this.calculateFromParams(creditScore, income, config);
   }
 
   // legacy calculation removed — use calculateFromParams instead
 
+  /**
+   * Simulates a credit bureau lookup for testing purposes.
+   *
+   * ⚠️ SIMULATION: This method generates deterministic mock data based on document number hash.
+   * It does NOT connect to a real credit bureau.
+   *
+   * In production, this should be replaced with:
+   * - Real credit bureau API integration (e.g., Equifax, TransUnion, Experian)
+   * - Proper error handling for API failures
+   * - Caching of bureau responses
+   * - Compliance with data protection regulations
+   *
+   * @param documentNumber The document number to look up
+   * @returns Simulated credit history data
+   */
   async simulateCreditBureauLookup(documentNumber: string): Promise<CreditHistoryInput> {
     await new Promise((resolve) => setTimeout(resolve, 100));
 

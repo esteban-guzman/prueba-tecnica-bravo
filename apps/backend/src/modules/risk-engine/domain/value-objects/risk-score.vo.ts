@@ -1,3 +1,5 @@
+import { InvalidRiskScoreException } from '@common/exceptions/domain';
+
 export class RiskScore {
   private static readonly MIN_SCORE = 300;
   private static readonly MAX_SCORE = 850;
@@ -13,7 +15,9 @@ export class RiskScore {
 
   static fromValue(value: number): RiskScore {
     if (value < RiskScore.MIN_SCORE || value > RiskScore.MAX_SCORE) {
-      throw new Error(`Risk score must be between ${RiskScore.MIN_SCORE} and ${RiskScore.MAX_SCORE}`);
+      throw new InvalidRiskScoreException(
+        `Risk score must be between ${RiskScore.MIN_SCORE} and ${RiskScore.MAX_SCORE}`,
+      );
     }
     return new RiskScore(value);
   }

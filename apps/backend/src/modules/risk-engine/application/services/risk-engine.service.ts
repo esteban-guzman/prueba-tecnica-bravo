@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
@@ -15,6 +15,7 @@ import { BankIntegrationService } from './bank-integration.service';
 import { ConfigProvider } from '../provider/config.provider';
 import { AmountCalculator } from '../calculators/amount-calculator';
 import { DocumentVerificationService } from './document-verification.service';
+import { SetRiskEvaluationUseCase } from '@modules/credits/application/use-cases/set-risk-evaluation.usecase';
 
 export interface RiskEvaluationResult {
   creditId: string;
@@ -47,6 +48,7 @@ export class RiskEngineService {
     private readonly bankIntegration: BankIntegrationService,
     private readonly riskCache: RiskCacheStrategy,
     private readonly eventEmitter: EventEmitter2,
+    private readonly setRiskEvaluationUseCase: SetRiskEvaluationUseCase,
   ) {}
 
   async evaluateApplication(creditId: string): Promise<RiskEvaluationResult> {
@@ -67,7 +69,7 @@ export class RiskEngineService {
     });
 
     if (!application) {
-      throw new Error(`Application ${creditId} not found`);
+      throw new NotFoundException(`Application ${creditId} not found`);
     }
 
     const config = this.configProvider.getConfigForCountry(application.country);
@@ -111,12 +113,7 @@ export class RiskEngineService {
       evaluatedAt: new Date(),
     };
 
-    await this.applicationRepo.update(creditId, {
-      riskScore: result.score,
-      riskLevel: result.level,
-      riskFactors: factors,
-      status: riskLevel.isHigh() ? 'ADDITIONAL_REVIEW' : 'RISK_EVALUATION',
-    });
+    await this.setRiskEvaluationUseCase.execute(creditId, result.score, result.level, factors);
 
     await this.riskCache.cacheResult(creditId, {
       ...result,

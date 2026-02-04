@@ -1,6 +1,19 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { IBankProvider, BankCustomerData, BankTransactionInfo } from '../../domain/interfaces/bank-provider.interface';
 
+/**
+ * Mock adapter for Spain bank integration.
+ *
+ * ⚠️ SIMULATION: This adapter generates deterministic mock data based on document number hash.
+ * It does NOT connect to a real bank API or Open Banking service.
+ *
+ * In production, this should be replaced with:
+ * - Real Open Banking API integration (e.g., PSD2 compliant APIs)
+ * - Proper authentication and authorization (OAuth2)
+ * - Real-time account balance and transaction data
+ * - Error handling for API failures
+ * - Compliance with banking regulations
+ */
 @Injectable()
 export class SpainBankAdapter implements IBankProvider {
   private readonly logger = new Logger(SpainBankAdapter.name);

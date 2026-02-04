@@ -1,4 +1,5 @@
 import { RiskLevelValue } from '../enum/risk-level';
+import { InvalidRiskLevelException } from '@common/exceptions/domain';
 
 export class RiskLevel {
   private constructor(private readonly value: RiskLevelValue) {}
@@ -29,7 +30,7 @@ export class RiskLevel {
     const riskLevelValue = RiskLevelValue[value as keyof typeof RiskLevelValue];
 
     if (!riskLevelValue) {
-      throw new Error(`Invalid risk level: ${value}`);
+      throw new InvalidRiskLevelException(`Invalid risk level: ${value}`);
     }
     return new RiskLevel(riskLevelValue);
   }

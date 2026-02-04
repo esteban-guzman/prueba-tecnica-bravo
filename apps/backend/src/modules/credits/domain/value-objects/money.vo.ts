@@ -1,4 +1,5 @@
 import { Currency } from '../types/currency';
+import { InvalidMoneyOperationException } from '@common/exceptions/domain';
 
 export class Money {
   private constructor(
@@ -8,7 +9,7 @@ export class Money {
 
   static create(amount: number, currency: Currency): Money {
     if (!Number.isFinite(amount) || amount < 0) {
-      throw new Error('Amount must be a positive finite number');
+      throw new InvalidMoneyOperationException('Amount must be a positive finite number');
     }
 
     const roundedAmount = Math.round(amount * 100) / 100;
@@ -22,7 +23,7 @@ export class Money {
 
   static createIncome(amount: number, currency: Currency): Money {
     if (!Number.isFinite(amount) || amount < 0) {
-      throw new Error('Income must be a positive finite number');
+      throw new InvalidMoneyOperationException('Income must be a positive finite number');
     }
     const roundedAmount = Math.round(amount * 100) / 100;
     return new Money(roundedAmount, currency);
@@ -45,7 +46,7 @@ export class Money {
     this.assertSameCurrency(other);
     const result = this.amount - other.amount;
     if (result < 0) {
-      throw new Error('Result cannot be negative');
+      throw new InvalidMoneyOperationException('Result cannot be negative');
     }
     return new Money(result, this.currency);
   }
@@ -70,7 +71,9 @@ export class Money {
 
   private assertSameCurrency(other: Money): void {
     if (this.currency !== other.currency) {
-      throw new Error(`Cannot operate on different currencies: ${this.currency} vs ${other.currency}`);
+      throw new InvalidMoneyOperationException(
+        `Cannot operate on different currencies: ${this.currency} vs ${other.currency}`,
+      );
     }
   }
 

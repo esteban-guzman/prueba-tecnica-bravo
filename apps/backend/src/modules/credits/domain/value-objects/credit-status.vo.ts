@@ -1,4 +1,5 @@
 import { CreditStatusValue } from '../enum';
+import { InvalidCreditStatusException, InvalidStatusTransitionException } from '@common/exceptions/domain';
 
 const VALID_TRANSITIONS: Record<CreditStatusValue, CreditStatusValue[]> = {
   [CreditStatusValue.PENDING]: [CreditStatusValue.RISK_EVALUATION, CreditStatusValue.CANCELLED],
@@ -48,7 +49,7 @@ export class CreditStatus {
   static fromString(value: string): CreditStatus {
     const statusValue = CreditStatusValue[value as keyof typeof CreditStatusValue];
     if (!statusValue) {
-      throw new Error(`Invalid Credit status: ${value}`);
+      throw new InvalidCreditStatusException(`Invalid Credit status: ${value}`);
     }
     return new CreditStatus(statusValue);
   }
@@ -100,7 +101,7 @@ export class CreditStatus {
 
   transitionTo(target: CreditStatus): CreditStatus {
     if (!this.canTransitionTo(target)) {
-      throw new Error(`Invalid status transition: ${this.value} -> ${target.value}`);
+      throw new InvalidStatusTransitionException(`Invalid status transition: ${this.value} -> ${target.value}`);
     }
     return target;
   }

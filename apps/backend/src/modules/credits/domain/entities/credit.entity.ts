@@ -4,6 +4,7 @@ import { CreditStatus } from '../value-objects/credit-status.vo';
 import { ApplicationCreatedEvent } from '../events/application-created.event';
 import { ApplicationApprovedEvent } from '../events/application-approved.event';
 import { StatusChangedEvent } from '../events/status-changed.event';
+import { InvalidStatusTransitionException, InvalidCreditStateException } from '@common/exceptions/domain';
 
 export interface CreditProps {
   id: string;
@@ -90,7 +91,7 @@ export class Credit {
 
   startRiskEvaluation(): void {
     if (!this.props.status.isPending()) {
-      throw new Error('Can only start risk evaluation from PENDING status');
+      throw new InvalidStatusTransitionException('Can only start risk evaluation from PENDING status');
     }
 
     const previousStatus = this.props.status;
@@ -102,7 +103,7 @@ export class Credit {
 
   setRiskEvaluation(score: number, level: string, factors: Record<string, number>): void {
     if (!this.props.status.isInRiskEvaluation()) {
-      throw new Error('Can only set risk evaluation when in RISK_EVALUATION status');
+      throw new InvalidStatusTransitionException('Can only set risk evaluation when in RISK_EVALUATION status');
     }
 
     this.props.riskScore = score;
@@ -148,7 +149,9 @@ export class Credit {
 
   reject(reason: string): void {
     if (!this.canBeRejected()) {
-      throw new Error(`Credit cannot be rejected in current state: ${this.props.status.getValue()}`);
+      throw new InvalidCreditStateException(
+        `Credit cannot be rejected in current state: ${this.props.status.getValue()}`,
+      );
     }
 
     const previousStatus = this.props.status;
@@ -180,7 +183,7 @@ export class Credit {
 
   markDisbursed(): void {
     if (!this.props.status.isApproved()) {
-      throw new Error('Can only disburse approved credits');
+      throw new InvalidCreditStateException('Can only disburse approved credits');
     }
 
     const previousStatus = this.props.status;

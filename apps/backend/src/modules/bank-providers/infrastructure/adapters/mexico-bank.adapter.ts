@@ -5,6 +5,19 @@ import {
   BankTransactionInfo,
 } from '@modules/bank-providers/domain/interfaces/bank-provider.interface';
 
+/**
+ * Mock adapter for Mexico bank integration.
+ *
+ * SIMULATION: This adapter generates deterministic mock data based on document number hash.
+ * It does NOT connect to a real bank API or CNBV Open Banking service.
+ *
+ * In production, this should be replaced with:
+ * - Real CNBV Open Banking API integration
+ * - Proper authentication and authorization (OAuth2)
+ * - Real-time account balance and transaction data
+ * - Error handling for API failures
+ * - Compliance with Mexican banking regulations
+ */
 @Injectable()
 export class MexicoBankAdapter implements IBankProvider {
   private readonly logger = new Logger(MexicoBankAdapter.name);

@@ -1,6 +1,19 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { IBankProvider, BankCustomerData, BankTransactionInfo } from '../../domain/interfaces/bank-provider.interface';
 
+/**
+ * Mock adapter for Portugal bank integration.
+ *
+ * ⚠️ SIMULATION: This adapter generates deterministic mock data based on document number hash.
+ * It does NOT connect to a real bank API or SIBS Open Banking service.
+ *
+ * In production, this should be replaced with:
+ * - Real SIBS Open Banking API integration
+ * - Proper authentication and authorization (OAuth2)
+ * - Real-time account balance and transaction data
+ * - Error handling for API failures
+ * - Compliance with Portuguese banking regulations
+ */
 @Injectable()
 export class PortugalBankAdapter implements IBankProvider {
   private readonly logger = new Logger(PortugalBankAdapter.name);

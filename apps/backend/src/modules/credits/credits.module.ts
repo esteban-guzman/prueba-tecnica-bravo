@@ -81,6 +81,6 @@ import { CheckDocumentExistsController } from './infrastructure/controllers/chec
       useClass: CreditTypeOrmRepository,
     },
   ],
-  exports: [CREDIT_REPOSITORY, StartRiskEvaluationUseCase],
+  exports: [CREDIT_REPOSITORY, StartRiskEvaluationUseCase, SetRiskEvaluationUseCase],
 })
 export class CreditsModule {}

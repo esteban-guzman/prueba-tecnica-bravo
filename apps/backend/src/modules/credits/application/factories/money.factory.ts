@@ -3,6 +3,7 @@ import { CountryValidationService } from '@modules/countries/application/service
 import { ValidatorFactory } from '@modules/countries/application/factories/validator.factory';
 import { Money } from '@modules/credits/domain/value-objects/money.vo';
 import { Currency } from '@modules/credits/domain/types/currency';
+import { InvalidMoneyOperationException } from '@common/exceptions/domain';
 
 @Injectable()
 export class MoneyFactory {
@@ -15,7 +16,7 @@ export class MoneyFactory {
     const result = this.countryValidationService.validateAmount(countryCode, amount);
 
     if (!result.isValid) {
-      throw new Error(result.errors.join(', '));
+      throw new InvalidMoneyOperationException(result.errors.join(', '));
     }
 
     return Money.create(amount, result.currency as Currency);
@@ -25,7 +26,7 @@ export class MoneyFactory {
     const validator = this.validatorFactory.getValidator(countryCode);
 
     if (!Number.isFinite(amount) || amount < 0) {
-      throw new Error('Income must be a positive finite number');
+      throw new InvalidMoneyOperationException('Income must be a positive finite number');
     }
 
     return Money.createIncome(amount, validator.currency as Currency);
