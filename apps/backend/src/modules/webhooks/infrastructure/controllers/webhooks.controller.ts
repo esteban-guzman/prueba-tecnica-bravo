@@ -1,23 +1,9 @@
-import {
-  Controller,
-  Get,
-  Post,
-  Delete,
-  Body,
-  Param,
-  UseGuards,
-} from '@nestjs/common';
+import { Controller, Get, Post, Delete, Body, Param, UseGuards } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
-import { WebhooksService, WebhookConfig } from '../../application/services/webhooks.service';
-import { JwtAuthGuard } from '../../../auth/infrastructure/guards/jwt-auth.guard';
-import { Roles } from '../../../../common/decorators/roles.decorator';
-import { RolesGuard } from '../../../../common/guards/roles.guard';
-
-class RegisterWebhookDto {
-  url: string;
-  secret: string;
-  events: string[];
-}
+import { WebhooksService } from '@modules/webhooks/application/services/webhooks.service';
+import { JwtAuthGuard } from '@modules/auth/infrastructure/guards/jwt-auth.guard';
+import { RolesGuard } from '@common/guards/roles.guard';
+import { RegisterWebhookDto } from '../dto/register.dto';
 
 @ApiTags('webhooks')
 @Controller('webhooks')
@@ -27,7 +13,6 @@ export class WebhooksController {
   constructor(private readonly webhooksService: WebhooksService) {}
 
   @Get()
-  @Roles('ADMIN')
   @ApiOperation({ summary: 'Get all registered webhooks' })
   @ApiResponse({
     status: 200,
@@ -38,7 +23,6 @@ export class WebhooksController {
   }
 
   @Post()
-  @Roles('ADMIN')
   @ApiOperation({ summary: 'Register a new webhook' })
   @ApiResponse({
     status: 201,
@@ -51,7 +35,6 @@ export class WebhooksController {
   }
 
   @Delete(':id')
-  @Roles('ADMIN')
   @ApiOperation({ summary: 'Remove a webhook' })
   @ApiResponse({
     status: 200,
@@ -71,12 +54,12 @@ export class WebhooksController {
   getAvailableEvents() {
     return {
       events: [
-        'application.created',
-        'application.approved',
-        'application.rejected',
-        'application.status_changed',
-        'risk.evaluated',
-        '*', // Subscribe to all events
+        'credit.created',
+        'credit.approved',
+        'credit.rejected',
+        'credit.status_changed',
+        'credit.risk_evaluated',
+        '*',
       ],
     };
   }

@@ -1,10 +1,10 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
+import * as crypto from 'crypto';
 
 export interface WebhookPayload {
   event: string;
   timestamp: string;
-  data: any;
+  data: unknown;
   signature?: string;
 }
 
@@ -19,8 +19,6 @@ export class WebhooksService {
   private readonly logger = new Logger(WebhooksService.name);
 
   private webhooks: Map<string, WebhookConfig> = new Map();
-
-  constructor(private readonly configService: ConfigService) {}
 
   registerWebhook(id: string, config: WebhookConfig): void {
     this.webhooks.set(id, config);
@@ -40,7 +38,7 @@ export class WebhooksService {
     }));
   }
 
-  async dispatch(event: string, data: any): Promise<void> {
+  async dispatch(event: string, data: unknown): Promise<void> {
     const payload: WebhookPayload = {
       event,
       timestamp: new Date().toISOString(),
@@ -56,16 +54,10 @@ export class WebhooksService {
       return;
     }
 
-    await Promise.allSettled(
-      subscribers.map(([id, config]) => this.sendWebhook(id, config, payload)),
-    );
+    await Promise.allSettled(subscribers.map(([id, config]) => this.sendWebhook(id, config, payload)));
   }
 
-  private async sendWebhook(
-    id: string,
-    config: WebhookConfig,
-    payload: WebhookPayload,
-  ): Promise<void> {
+  private async sendWebhook(id: string, config: WebhookConfig, payload: WebhookPayload): Promise<void> {
     try {
       const signature = this.generateSignature(payload, config.secret);
       payload.signature = signature;
@@ -73,25 +65,19 @@ export class WebhooksService {
       this.logger.debug(`Sending webhook ${id} to ${config.url}`);
 
       this.logger.log(`Webhook ${id} sent: ${payload.event}`);
-
     } catch (error) {
       this.logger.error(`Error sending webhook ${id}: ${error.message}`);
     }
   }
 
   private generateSignature(payload: WebhookPayload, secret: string): string {
-    const crypto = require('crypto');
     const hmac = crypto.createHmac('sha256', secret);
     hmac.update(JSON.stringify(payload));
     return hmac.digest('hex');
   }
 
   verifySignature(payload: string, signature: string, secret: string): boolean {
-    const crypto = require('crypto');
-    const expectedSignature = crypto
-      .createHmac('sha256', secret)
-      .update(payload)
-      .digest('hex');
+    const expectedSignature = crypto.createHmac('sha256', secret).update(payload).digest('hex');
     return signature === expectedSignature;
   }
 }
