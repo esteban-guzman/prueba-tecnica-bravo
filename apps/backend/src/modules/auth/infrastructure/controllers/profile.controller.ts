@@ -1,6 +1,8 @@
-import { Controller, Get, UseGuards, Request, Post } from '@nestjs/common';
+import { Controller, Get, UseGuards, Post } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth, ApiResponse } from '@nestjs/swagger';
-import { JwtAuthGuard } from '../guards/jwt-auth.guard';
+import { JwtAuthGuard } from '@modules/auth/infrastructure/guards/jwt-auth.guard';
+import { CurrentUser } from '@/common';
+import type { ICurrentUser } from '@/common';
 
 @ApiTags('auth')
 @Controller('auth')
@@ -10,12 +12,12 @@ export class ProfileController {
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Get current user profile' })
   @ApiResponse({ status: 200, description: 'User profile' })
-  getProfile(@Request() req: any) {
+  getProfile(@CurrentUser() user: ICurrentUser) {
     return {
-      id: req.user.id,
-      email: req.user.email,
-      country: req.user.country,
-      roles: req.user.roles,
+      id: user.id,
+      email: user.email,
+      country: user.country,
+      roles: user.roles,
     };
   }
 
@@ -24,16 +26,15 @@ export class ProfileController {
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Verify token validity' })
   @ApiResponse({ status: 200, description: 'Token is valid' })
-  verifyToken(@Request() req: any) {
+  verifyToken(@CurrentUser() user: ICurrentUser) {
     return {
       valid: true,
       user: {
-        id: req.user.id,
-        email: req.user.email,
-        country: req.user.country,
-        roles: req.user.roles,
+        id: user.id,
+        email: user.email,
+        country: user.country,
+        roles: user.roles,
       },
     };
   }
 }
-

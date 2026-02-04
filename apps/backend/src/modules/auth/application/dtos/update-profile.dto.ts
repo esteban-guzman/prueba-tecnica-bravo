@@ -9,4 +9,3 @@ export class UpdateProfileDto {
   @IsArray()
   roles?: string[];
 }
-

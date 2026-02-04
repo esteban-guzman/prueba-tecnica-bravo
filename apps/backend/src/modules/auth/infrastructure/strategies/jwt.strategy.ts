@@ -2,7 +2,7 @@ import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import { ConfigService } from '@nestjs/config';
-import { UserPayload } from '../../application/services/auth.service';
+import { UserPayload } from '../../domain/entities/user';
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
