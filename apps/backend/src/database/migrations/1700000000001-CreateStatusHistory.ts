@@ -1,10 +1,4 @@
-import {
-  MigrationInterface,
-  QueryRunner,
-  Table,
-  TableIndex,
-  TableForeignKey,
-} from 'typeorm';
+import { MigrationInterface, QueryRunner, Table, TableIndex, TableForeignKey } from 'typeorm';
 
 export class CreateStatusHistory1700000000001 implements MigrationInterface {
   name = 'CreateStatusHistory1700000000001';
@@ -84,10 +78,7 @@ export class CreateStatusHistory1700000000001 implements MigrationInterface {
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {
-    await queryRunner.dropForeignKey(
-      'status_history',
-      'FK_status_history_application',
-    );
+    await queryRunner.dropForeignKey('status_history', 'FK_status_history_application');
     await queryRunner.dropTable('status_history');
   }
 }
