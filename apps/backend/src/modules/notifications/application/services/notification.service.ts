@@ -5,7 +5,7 @@ export interface NotificationPayload {
   subject?: string;
   message: string;
   templateId?: string;
-  data?: Record<string, any>;
+  data?: Record<string, unknown>;
 }
 
 @Injectable()
@@ -15,20 +15,17 @@ export class NotificationService {
   async sendEmail(payload: NotificationPayload): Promise<void> {
     this.logger.log(`Sending email to: ${payload.recipient}`);
     this.logger.debug(`Subject: ${payload.subject}`);
-    
+
     this.logger.log(`Email sent successfully to ${payload.recipient}`);
   }
 
   async sendSms(payload: NotificationPayload): Promise<void> {
     this.logger.log(`Sending SMS to: ${payload.recipient}`);
-    
+
     this.logger.log(`SMS sent successfully to ${payload.recipient}`);
   }
 
-  async send(
-    type: 'email' | 'sms' | 'both',
-    payload: NotificationPayload,
-  ): Promise<void> {
+  async send(type: 'email' | 'sms' | 'both', payload: NotificationPayload): Promise<void> {
     if (type === 'email' || type === 'both') {
       await this.sendEmail(payload);
     }
@@ -37,54 +34,37 @@ export class NotificationService {
     }
   }
 
-  async notifyApplicationCreated(
-    email: string,
-    applicationId: string,
-  ): Promise<void> {
+  async notifyApplicationCreated(email: string, creditId: string): Promise<void> {
     await this.sendEmail({
       recipient: email,
       subject: 'Application Received',
-      message: `Your credit application ${applicationId} has been received and is being processed.`,
+      message: `Your credit application ${creditId} has been received and is being processed.`,
       templateId: 'application-created',
-      data: { applicationId },
+      data: { creditId },
     });
   }
 
-  async notifyApplicationApproved(
-    email: string,
-    applicationId: string,
-    amount: number,
-  ): Promise<void> {
+  async notifyApplicationApproved(email: string, creditId: string, amount: number): Promise<void> {
     await this.send('both', {
       recipient: email,
       subject: 'Application Approved!',
-      message: `Congratulations! Your credit application ${applicationId} has been approved for ${amount}.`,
+      message: `Congratulations! Your credit application ${creditId} has been approved for ${amount}.`,
       templateId: 'application-approved',
-      data: { applicationId, amount },
+      data: { creditId, amount },
     });
   }
 
-  async notifyApplicationRejected(
-    email: string,
-    applicationId: string,
-    reason?: string,
-  ): Promise<void> {
+  async notifyApplicationRejected(email: string, creditId: string, reason?: string): Promise<void> {
     await this.sendEmail({
       recipient: email,
       subject: 'Application Update',
-      message: `Your credit application ${applicationId} could not be approved at this time.${reason ? ` Reason: ${reason}` : ''}`,
+      message: `Your credit application ${creditId} could not be approved at this time.${reason ? ` Reason: ${reason}` : ''}`,
       templateId: 'application-rejected',
-      data: { applicationId, reason },
+      data: { creditId, reason },
     });
   }
 
-  async notifyRiskEvaluationCompleted(
-    applicationId: string,
-    score: number,
-    level: string,
-  ): Promise<void> {
-    this.logger.log(
-      `Risk evaluation completed for ${applicationId}: Score=${score}, Level=${level}`,
-    );
+  async notifyRiskEvaluationCompleted(creditId: string, score: number, level: string): Promise<void> {
+    this.logger.log(`Risk evaluation completed for ${creditId}: Score=${score}, Level=${level}`);
   }
 }

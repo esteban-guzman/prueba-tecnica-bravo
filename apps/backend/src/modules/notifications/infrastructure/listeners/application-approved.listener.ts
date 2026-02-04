@@ -1,10 +1,10 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
-import { ApplicationApprovedEvent } from '../../../applications/domain/events/application-approved.event';
-import { NotificationService } from '../../application/services/notification.service';
+import { ApplicationApprovedEvent } from '@modules/credits/domain/events/application-approved.event';
+import { NotificationService } from '@modules/notifications/application/services/notification.service';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { ApplicationTypeOrmEntity } from '../../../applications/infrastructure/persistence/typeorm/entities/application.typeorm-entity';
+import { CreditTypeOrmEntity } from '@modules/credits/infrastructure/persistence/typeorm/entities/credit.typeorm-entity';
 
 @Injectable()
 export class ApplicationApprovedListener {
@@ -12,31 +12,27 @@ export class ApplicationApprovedListener {
 
   constructor(
     private readonly notificationService: NotificationService,
-    @InjectRepository(ApplicationTypeOrmEntity)
-    private readonly applicationRepo: Repository<ApplicationTypeOrmEntity>,
+    @InjectRepository(CreditTypeOrmEntity)
+    private readonly applicationRepo: Repository<CreditTypeOrmEntity>,
   ) {}
 
   @OnEvent('ApplicationApproved')
   async handleApplicationApproved(event: ApplicationApprovedEvent): Promise<void> {
-    this.logger.log(`Handling ApplicationApproved for: ${event.applicationId}`);
+    this.logger.log(`Handling ApplicationApproved for: ${event.creditId}`);
 
     try {
       const application = await this.applicationRepo.findOne({
-        where: { id: event.applicationId },
+        where: { id: event.creditId },
       });
 
       if (!application) {
-        this.logger.error(`Application not found: ${event.applicationId}`);
+        this.logger.error(`Application not found: ${event.creditId}`);
         return;
       }
 
-      await this.notificationService.notifyApplicationApproved(
-        application.email,
-        event.applicationId,
-        event.approvedAmount,
-      );
+      await this.notificationService.notifyApplicationApproved(application.email, event.creditId, event.approvedAmount);
 
-      this.logger.log(`Notification sent for approved application: ${event.applicationId}`);
+      this.logger.log(`Notification sent for approved application: ${event.creditId}`);
     } catch (error) {
       this.logger.error(`Error sending notification: ${error.message}`, error.stack);
     }

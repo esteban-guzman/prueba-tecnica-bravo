@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
-import { RiskEvaluatedEvent } from '../../../risk-engine/domain/events/risk-evaluated.event';
-import { NotificationService } from '../../application/services/notification.service';
+import { RiskEvaluatedEvent } from '@modules/risk-engine/domain/events/risk-evaluated.event';
+import { NotificationService } from '@modules/notifications/application/services/notification.service';
 
 @Injectable()
 export class RiskEvaluatedListener {
@@ -11,21 +11,13 @@ export class RiskEvaluatedListener {
 
   @OnEvent('RiskEvaluated')
   async handleRiskEvaluated(event: RiskEvaluatedEvent): Promise<void> {
-    this.logger.log(
-      `Handling RiskEvaluated for: ${event.applicationId} - Score: ${event.score}, Level: ${event.level}`,
-    );
+    this.logger.log(`Handling RiskEvaluated for: ${event.creditId} - Score: ${event.score}, Level: ${event.level}`);
 
     try {
-      await this.notificationService.notifyRiskEvaluationCompleted(
-        event.applicationId,
-        event.score,
-        event.level,
-      );
+      await this.notificationService.notifyRiskEvaluationCompleted(event.creditId, event.score, event.level);
 
       if (event.level === 'HIGH') {
-        this.logger.warn(
-          `High risk application detected: ${event.applicationId}`,
-        );
+        this.logger.warn(`High risk application detected: ${event.creditId}`);
       }
     } catch (error) {
       this.logger.error(`Error handling risk evaluated event: ${error.message}`);
