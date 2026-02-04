@@ -15,6 +15,8 @@ help:
 	@echo "  make migrate        Run database migrations"
 	@echo "  make migrate-gen    Generate new migration"
 	@echo "  make migrate-revert Revert last migration"
+	@echo "  make seed-run       Create default user"
+	@echo "  make seed-credits   Load 50 test credit applications"
 	@echo ""
 	@echo "Docker:"
 	@echo "  make docker-build   Build Docker images"
@@ -75,7 +77,10 @@ stop:
 # Database
 # =============================================================================
 
-migrate:
+db-init:
+	cd apps/backend && npm run db:init
+
+migrate: db-init
 	cd apps/backend && npm run migration:run
 
 migrate-gen:
@@ -87,6 +92,9 @@ migrate-revert:
 
 seed-run:
 	cd apps/backend && npm run seed:run
+
+seed-credits:
+	cd apps/backend && npm run seed:credits
 # =============================================================================
 # Docker
 # =============================================================================
