@@ -1,13 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { CacheService } from '../services/cache.service';
-
-export interface RiskConfigCache {
-  country: string;
-  weights: Record<string, number>;
-  thresholds: Record<string, number>;
-  factors: string[];
-}
-
+import { RiskConfig } from '@/modules/risk-engine/application/config/risk-config.interface';
 export interface RiskResultCache {
   creditId: string;
   score: number;
@@ -33,14 +26,14 @@ export class RiskCacheStrategy {
     return `${this.CACHE_PREFIX}:result:${creditId}`;
   }
 
-  async cacheConfig(country: string, config: RiskConfigCache): Promise<void> {
+  async cacheConfig(country: string, config: RiskConfig): Promise<void> {
     const key = this.getConfigKey(country);
     await this.cacheService.set(key, config, this.CONFIG_TTL);
   }
 
-  async getConfig(country: string): Promise<RiskConfigCache | null> {
+  async getConfig(country: string): Promise<RiskConfig | null> {
     const key = this.getConfigKey(country);
-    return this.cacheService.get<RiskConfigCache>(key);
+    return this.cacheService.get<RiskConfig>(key);
   }
 
   async invalidateConfig(country: string): Promise<void> {
