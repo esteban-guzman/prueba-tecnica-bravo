@@ -85,24 +85,35 @@ cd loan-application-system
 make install
 ```
 
-2. **Start infrastructure (PostgreSQL, Redis)**
+2. **Create environment files**
+```bash
+# Backend environment
+cp apps/backend/.env.example apps/backend/.env
+
+# Frontend environment
+cp apps/frontend/.env.example apps/frontend/.env
+```
+
+   **Note**: Review and update the `.env` files with your specific configuration values if needed.
+
+3. **Start infrastructure (PostgreSQL, Redis)**
 ```bash
 make dev-infra
 ```
 
-3. **Run database migrations**
+4. **Run database migrations**
 ```bash
 make migrate
 ```
 
-4. **Start development servers**
+5. **Start development servers**
 ```bash
 # In separate terminals:
 make dev-backend    # Backend on :3001
 make dev-frontend   # Frontend on :3000
 ```
 
-5. **Access the application**
+6. **Access the application**
 - Frontend: http://localhost:3000
 - API: http://localhost:3001/api
 - Swagger Docs: http://localhost:3001/api/docs
@@ -179,27 +190,42 @@ loan-application-system/
 
 ### Environment Variables
 
-```env
-# Application
-NODE_ENV=development
-PORT=3001
-FRONTEND_URL=http://localhost:3000
+The project requires two `.env` files:
 
+#### Backend (`apps/backend/.env`)
+
+Copy from `apps/backend/.env.example`:
+```bash
+cp apps/backend/.env.example apps/backend/.env
+```
+
+Example configuration:
+```env
 # Database
 DB_HOST=localhost
 DB_PORT=5432
 DB_USER=postgres
 DB_PASSWORD=postgres123
 DB_NAME=loan_db
-
-# Redis
-REDIS_HOST=localhost
-REDIS_PORT=6379
-
-# JWT
-JWT_SECRET=your-secret-key
-JWT_EXPIRES_IN=1d
+NODE_ENV=development
 ```
+
+#### Frontend (`apps/frontend/.env`)
+
+Copy from `apps/frontend/.env.example`:
+```bash
+cp apps/frontend/.env.example apps/frontend/.env
+```
+
+Example configuration:
+```env
+NEXT_PUBLIC_API_URL=http://localhost:3001
+NEXT_PUBLIC_SENTRY_DSN=
+NEXT_PUBLIC_ANALYTICS_ID=
+NEXT_PUBLIC_ENV=development
+```
+
+**Note**: The `.env` files are gitignored. Always use the `.env.example` files as templates.
 
 ## Deployment
 
