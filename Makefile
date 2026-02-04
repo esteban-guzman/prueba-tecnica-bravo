@@ -138,18 +138,6 @@ k8s-delete:
 k8s-status:
 	kubectl get all -n loan-system
 
-# =============================================================================
-# Testing
-# =============================================================================
-
-test: test-backend
-
-test-backend:
-	cd apps/backend && npm run test
-
-test-e2e:
-	cd apps/backend && npm run test:e2e
-
 lint:
 	cd apps/backend && npm run lint
 	cd apps/frontend && npm run lint

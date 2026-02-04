@@ -127,7 +127,7 @@ loan-application-system/
 │   │       ├── common/          # Shared utilities
 │   │       ├── database/        # Migrations
 │   │       └── modules/         # Business modules
-│   │           ├── applications/
+│   │           ├── credits/
 │   │           ├── risk-engine/
 │   │           ├── countries/
 │   │           ├── bank-providers/
