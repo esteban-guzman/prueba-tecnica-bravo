@@ -2,8 +2,9 @@ import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import { AppModule } from './app.module';
+import { LoggingInterceptor, TransformInterceptor, GlobalExceptionFilter } from '@/common';
 
-async function bootstrap() {
+const bootstrap = async () => {
   const app = await NestFactory.create(AppModule);
 
   app.setGlobalPrefix('api');
@@ -23,13 +24,15 @@ async function bootstrap() {
       },
     }),
   );
+  app.useGlobalInterceptors(new LoggingInterceptor(), new TransformInterceptor());
+  app.useGlobalFilters(new GlobalExceptionFilter());
 
   const config = new DocumentBuilder()
-    .setTitle('Loan Application System')
+    .setTitle('Bravo Credit')
     .setDescription('Multinational credit application management API')
     .setVersion('1.0')
     .addBearerAuth()
-    .addTag('applications', 'Credit application management')
+    .addTag('credits', 'Credit application management')
     .addTag('risk-engine', 'Risk evaluation engine')
     .addTag('auth', 'Authentication')
     .build();
@@ -42,6 +45,6 @@ async function bootstrap() {
 
   console.log(`🚀 Application running on: http://localhost:${port}`);
   console.log(`📚 Swagger docs: http://localhost:${port}/api/docs`);
-}
+};
 
 bootstrap();

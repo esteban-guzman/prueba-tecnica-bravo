@@ -1,43 +1,48 @@
 import { Injectable } from '@nestjs/common';
-import { CacheService } from '../services/cache.service';
-import { ApplicationResponseDto, PaginatedApplicationsResponseDto, ApplicationStatsDto } from '../../applications/application/dto/application-response.dto';
-import { FilterApplicationsDto } from '../../applications/application/dto/filter-applications.dto';
+import { CacheService } from '@modules/cache/services/cache.service';
+import {
+  CreditResponseDto,
+  PaginatedCreditsResponseDto,
+  CreditStatsDto,
+} from '@modules/credits/application/dto/credit-response.dto';
+import { FilterCreditsDto } from '@modules/credits/application/dto/filter-credits.dto';
+import { TimeCache } from '../enum/time.cache';
 
 @Injectable()
 export class ApplicationCacheStrategy {
   private readonly CACHE_PREFIX = 'app';
-  private readonly APP_TTL = 600; // 10 minutes
-  private readonly LIST_TTL = 300; // 5 minutes
-  private readonly STATS_TTL = 900; // 15 minutes
 
   constructor(private readonly cacheService: CacheService) {}
-
 
   private getApplicationKey(id: string): string {
     return `${this.CACHE_PREFIX}:${id}`;
   }
 
-  private getApplicationListKey(filters: FilterApplicationsDto): string {
-    const country = filters.country || 'all';
-    const status = filters.status || 'all';
+  private getApplicationListKey(filters: FilterCreditsDto): string {
+    const country = (filters.country && filters.country.trim()) || 'all';
+    const status = (filters.status && filters.status.trim()) || 'all';
     const page = filters.page || 1;
     const limit = filters.limit || 50;
-    return `${this.CACHE_PREFIX}:list:${country}:${status}:${page}:${limit}`;
+
+    const fromDate = filters.fromDate || 'none';
+    const toDate = filters.toDate || 'none';
+
+    return `${this.CACHE_PREFIX}:list:${country}:${status}:${page}:${limit}:${fromDate}:${toDate}`;
   }
 
   private getStatsKey(country?: string): string {
-    return `${this.CACHE_PREFIX}:stats:${country || 'all'}`;
+    return `${this.CACHE_PREFIX}:status:${country || 'all'}`;
   }
 
-
-  async cacheApplication(application: ApplicationResponseDto): Promise<void> {
+  async cacheApplication(application: CreditResponseDto): Promise<void> {
     const key = this.getApplicationKey(application.id);
-    await this.cacheService.set(key, application, this.APP_TTL);
+
+    await this.cacheService.set(key, application, TimeCache.CACHE_APPLICATION);
   }
 
-  async getApplication(id: string): Promise<ApplicationResponseDto | null> {
+  async getApplication(id: string): Promise<CreditResponseDto | null> {
     const key = this.getApplicationKey(id);
-    return this.cacheService.get<ApplicationResponseDto>(key);
+    return this.cacheService.get<CreditResponseDto>(key);
   }
 
   async invalidateApplication(id: string): Promise<void> {
@@ -45,71 +50,55 @@ export class ApplicationCacheStrategy {
     await this.cacheService.invalidate(key);
   }
 
-
-  async cacheApplicationList(
-    filters: FilterApplicationsDto,
-    data: PaginatedApplicationsResponseDto,
-  ): Promise<void> {
+  async cacheApplicationList(filters: FilterCreditsDto, data: PaginatedCreditsResponseDto): Promise<void> {
     const key = this.getApplicationListKey(filters);
-    await this.cacheService.set(key, data, this.LIST_TTL);
+    await this.cacheService.set(key, data, TimeCache.CACHE_APPLICATION_LIST);
   }
 
-  async getApplicationList(
-    filters: FilterApplicationsDto,
-  ): Promise<PaginatedApplicationsResponseDto | null> {
+  async getApplicationList(filters: FilterCreditsDto): Promise<PaginatedCreditsResponseDto | null> {
     const key = this.getApplicationListKey(filters);
-    return this.cacheService.get<PaginatedApplicationsResponseDto>(key);
+    return this.cacheService.get<PaginatedCreditsResponseDto>(key);
   }
 
   async invalidateApplicationLists(country: string): Promise<void> {
-    await this.cacheService.invalidate([
-      `${this.CACHE_PREFIX}:list:${country}:*`,
-      `${this.CACHE_PREFIX}:list:all:*`,
-    ]);
+    await this.cacheService.invalidate([`${this.CACHE_PREFIX}:list:${country}:*`, `${this.CACHE_PREFIX}:list:all:*`]);
   }
 
-
-  async cacheStats(
-    country: string | undefined,
-    stats: ApplicationStatsDto,
-  ): Promise<void> {
-    const key = this.getStatsKey(country);
-    await this.cacheService.set(key, stats, this.STATS_TTL);
+  async invalidateAllApplicationLists(): Promise<void> {
+    await this.cacheService.invalidate(`${this.CACHE_PREFIX}:list:*`);
   }
 
-  async getStats(country?: string): Promise<ApplicationStatsDto | null> {
+  async cacheStats(country: string | undefined, stats: CreditStatsDto): Promise<void> {
     const key = this.getStatsKey(country);
-    return this.cacheService.get<ApplicationStatsDto>(key);
+    await this.cacheService.set(key, stats, TimeCache.CACHE_STATS);
+  }
+
+  async getStats(country?: string): Promise<CreditStatsDto | null> {
+    const key = this.getStatsKey(country);
+    return this.cacheService.get<CreditStatsDto>(key);
   }
 
   async invalidateStats(country?: string): Promise<void> {
     if (country) {
-      await this.cacheService.invalidate([
-        this.getStatsKey(country),
-        this.getStatsKey(), // Also invalidate global stats
-      ]);
-    } else {
-      await this.cacheService.invalidate(`${this.CACHE_PREFIX}:stats:*`);
+      await this.cacheService.invalidate([this.getStatsKey(country), this.getStatsKey()]);
+      return;
     }
+
+    await this.cacheService.invalidate(`${this.CACHE_PREFIX}:status:*`);
   }
 
-
-  async cacheApplications(
-    applications: ApplicationResponseDto[],
-  ): Promise<void> {
-    const entries = applications.map((app) => ({
-      key: this.getApplicationKey(app.id),
-      value: app,
-      ttl: this.APP_TTL,
+  async cacheApplications(credits: CreditResponseDto[]): Promise<void> {
+    const entries = credits.map((credit) => ({
+      key: this.getApplicationKey(credit.id),
+      value: credit,
+      ttl: TimeCache.CACHE_APPLICATION,
     }));
     await this.cacheService.mset(entries);
   }
 
-  async getApplications(
-    ids: string[],
-  ): Promise<Map<string, ApplicationResponseDto>> {
+  async getApplications(ids: string[]): Promise<Map<string, CreditResponseDto>> {
     const keys = ids.map((id) => this.getApplicationKey(id));
-    return this.cacheService.mget<ApplicationResponseDto>(keys);
+    return this.cacheService.mget<CreditResponseDto>(keys);
   }
 
   async invalidateAll(): Promise<void> {

@@ -4,7 +4,7 @@ import { EventEmitterModule } from '@nestjs/event-emitter';
 import { ScheduleModule } from '@nestjs/schedule';
 import { DatabaseModule } from './database/database.module';
 import { CacheModule } from './modules/cache/cache.module';
-import { ApplicationsModule } from './modules/applications/applications.module';
+import { CreditsModule } from './modules/credits/credits.module';
 import { RiskEngineModule } from './modules/risk-engine/risk-engine.module';
 import { CountriesModule } from './modules/countries/countries.module';
 import { BankProvidersModule } from './modules/bank-providers/bank-providers.module';
@@ -39,13 +39,13 @@ import jwtConfig from './config/jwt.config';
     JobsModule,
     EventsModule,
 
-    ApplicationsModule,
+    AuthModule,
+    CreditsModule,
     RiskEngineModule,
     CountriesModule,
     BankProvidersModule,
     NotificationsModule,
     WebhooksModule,
-    AuthModule,
   ],
 })
 export class AppModule {}

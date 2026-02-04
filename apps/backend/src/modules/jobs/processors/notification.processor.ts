@@ -1,7 +1,7 @@
 import { Processor, Process } from '@nestjs/bull';
 import { Logger } from '@nestjs/common';
 import { Job } from 'bull';
-import { NotificationService } from '../../notifications/application/services/notification.service';
+import { NotificationService } from '@modules/notifications/application/services/notification.service';
 
 export interface NotificationJob {
   type: 'email' | 'sms' | 'both';
@@ -9,7 +9,7 @@ export interface NotificationJob {
   subject?: string;
   message: string;
   templateId?: string;
-  data?: Record<string, any>;
+  data?: Record<string, unknown>;
   retryCount?: number;
 }
 
@@ -37,22 +37,18 @@ export class NotificationProcessor {
       this.logger.log(`Notification sent successfully to ${recipient}`);
     } catch (error) {
       this.logger.error(`Error sending notification: ${error.message}`);
-      throw error; // Trigger retry
+      throw error;
     }
   }
 
   @Process('batch')
-  async handleBatchNotifications(
-    job: Job<{ notifications: NotificationJob[] }>,
-  ): Promise<void> {
+  async handleBatchNotifications(job: Job<{ notifications: NotificationJob[] }>): Promise<void> {
     const { notifications } = job.data;
 
     this.logger.log(`Processing batch of ${notifications.length} notifications`);
 
     const results = await Promise.allSettled(
-      notifications.map((notification) =>
-        this.notificationService.send(notification.type, notification),
-      ),
+      notifications.map((notification) => this.notificationService.send(notification.type, notification)),
     );
 
     const succeeded = results.filter((r) => r.status === 'fulfilled').length;

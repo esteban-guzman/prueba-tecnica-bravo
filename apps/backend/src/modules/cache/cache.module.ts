@@ -8,19 +8,8 @@ import { CacheWarmingService } from './services/cache-warming.service';
 
 @Global()
 @Module({
-  imports: [
-    RedisModule.forRoot(redisConfig()),
-  ],
-  providers: [
-    CacheService,
-    ApplicationCacheStrategy,
-    RiskCacheStrategy,
-    CacheWarmingService,
-  ],
-  exports: [
-    CacheService,
-    ApplicationCacheStrategy,
-    RiskCacheStrategy,
-  ],
+  imports: [RedisModule.forRoot(redisConfig())],
+  providers: [CacheService, ApplicationCacheStrategy, RiskCacheStrategy, CacheWarmingService],
+  exports: [CacheService, ApplicationCacheStrategy, RiskCacheStrategy],
 })
 export class CacheModule {}

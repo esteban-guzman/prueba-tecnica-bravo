@@ -11,6 +11,7 @@ export const redisConfig = (): RedisModuleOptions => ({
         console.error('Redis connection failed after 3 retries');
         return null;
       }
+
       return Math.min(times * 200, 2000);
     },
 
@@ -23,7 +24,7 @@ export const redisConfig = (): RedisModuleOptions => ({
 
 export const bullRedisConfig = () => ({
   host: process.env.BULL_REDIS_HOST || process.env.REDIS_HOST || 'localhost',
-  port: parseInt(process.env.BULL_REDIS_PORT as string ?? process.env.REDIS_PORT as string ?? '6379', 10),
+  port: parseInt((process.env.BULL_REDIS_PORT as string) ?? (process.env.REDIS_PORT as string) ?? '6379', 10),
   password: process.env.REDIS_PASSWORD || undefined,
 });
 

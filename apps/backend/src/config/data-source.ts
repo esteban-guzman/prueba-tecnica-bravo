@@ -10,10 +10,10 @@ export const AppDataSource = new DataSource({
   username: process.env.DB_USER || 'postgres',
   password: process.env.DB_PASSWORD || 'postgres123',
   database: process.env.DB_NAME || 'loan_db',
-  
+
   entities: [__dirname + '/../**/*.typeorm-entity{.ts,.js}'],
   migrations: [__dirname + '/../database/migrations/*{.ts,.js}'],
-  
+
   synchronize: false,
   logging: true,
 });

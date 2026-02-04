@@ -7,8 +7,8 @@ export interface AuditLogJob {
   entityType: string;
   entityId: string;
   userId?: string;
-  changes?: Record<string, { old: any; new: any }>;
-  metadata?: Record<string, any>;
+  changes?: Record<string, { old: unknown; new: unknown }>;
+  metadata?: Record<string, unknown>;
   timestamp: Date;
 }
 
@@ -20,9 +20,7 @@ export class AuditLogProcessor {
   async handleAuditLog(job: Job<AuditLogJob>): Promise<void> {
     const { action, entityType, entityId, userId, changes, metadata, timestamp } = job.data;
 
-    this.logger.log(
-      `Processing audit log: ${action} on ${entityType}:${entityId}`,
-    );
+    this.logger.log(`Processing audit log: ${action} on ${entityType}:${entityId}`);
 
     try {
       const auditEntry = {
@@ -37,13 +35,13 @@ export class AuditLogProcessor {
       };
 
       this.logger.debug(`Audit entry: ${JSON.stringify(auditEntry)}`);
-      
+
       await new Promise((resolve) => setTimeout(resolve, 50));
 
       this.logger.log(`Audit log processed for ${entityType}:${entityId}`);
     } catch (error) {
       this.logger.error(`Error processing audit log: ${error.message}`);
-      throw error; // Trigger retry
+      throw error;
     }
   }
 }

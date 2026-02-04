@@ -46,10 +46,8 @@ export class CacheService {
         if (key.includes('*')) {
           const matchedKeys = await this.client.keys(key);
           if (matchedKeys.length > 0) {
-          await this.client.del(...matchedKeys);
-            this.logger.debug(
-              `Cache INVALIDATE pattern: ${key} (${matchedKeys.length} keys)`,
-            );
+            await this.client.del(...matchedKeys);
+            this.logger.debug(`Cache INVALIDATE pattern: ${key} (${matchedKeys.length} keys)`);
           }
         } else {
           await this.client.del(key);
@@ -61,11 +59,7 @@ export class CacheService {
     }
   }
 
-  async remember<T>(
-    key: string,
-    ttlSeconds: number,
-    factory: () => Promise<T>,
-  ): Promise<T> {
+  async remember<T>(key: string, ttlSeconds: number, factory: () => Promise<T>): Promise<T> {
     const cached = await this.get<T>(key);
     if (cached) return cached;
 
@@ -89,8 +83,7 @@ export class CacheService {
         if (values[index]) {
           try {
             result.set(key, JSON.parse(values[index]) as T);
-          } catch {
-          }
+          } catch {}
         }
       });
 
@@ -101,9 +94,7 @@ export class CacheService {
     }
   }
 
-  async mset(
-    entries: Array<{ key: string; value: any; ttl?: number }>,
-  ): Promise<void> {
+  async mset(entries: Array<{ key: string; value: any; ttl?: number }>): Promise<void> {
     try {
       const pipeline = this.client.pipeline();
 
